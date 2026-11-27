@@ -1,0 +1,285 @@
+
+import { NavLink } from 'react-router';
+
+import type {
+  RolUsuario,
+} from '../../services/auth.service';
+
+// ============================================================
+// 1. TIPOS
+// ============================================================
+
+interface SidebarProps {
+  rol: RolUsuario['codigo'];
+}
+
+interface OpcionMenu {
+  etiqueta: string;
+  icono: string;
+  ruta?: string;
+}
+
+interface SeccionMenu {
+  titulo: string;
+  opciones: OpcionMenu[];
+}
+
+// ============================================================
+// 2. MENÚS SEGÚN EL ROL
+// ============================================================
+
+const MENU_ADMINISTRADOR: SeccionMenu[] = [
+  {
+    titulo: 'Resumen',
+    opciones: [
+      {
+        etiqueta: 'Panel general',
+        icono: 'dashboard',
+        ruta: '/app',
+      },
+    ],
+  },
+  {
+    titulo: 'Operaciones',
+    opciones: [
+      {
+        etiqueta: 'Registro de venta',
+        icono: 'point_of_sale',
+      },
+      {
+        etiqueta: 'Recepción de telas',
+        icono: 'local_shipping',
+      },
+      {
+        etiqueta: 'Existencias de telas',
+        icono: 'inventory_2',
+      },
+    ],
+  },
+  {
+    titulo: 'Administración',
+    opciones: [
+      {
+        etiqueta: 'Catálogo de telas',
+        icono: 'texture',
+      },
+      {
+        etiqueta: 'Proveedores',
+        icono: 'storefront',
+      },
+      {
+        etiqueta: 'Sucursales',
+        icono: 'apartment',
+      },
+      {
+        etiqueta: 'Usuarios',
+        icono: 'group',
+      },
+    ],
+  },
+];
+
+const MENU_ENCARGADO: SeccionMenu[] = [
+  {
+    titulo: 'Resumen',
+    opciones: [
+      {
+        etiqueta: 'Inicio',
+        icono: 'dashboard',
+        ruta: '/app',
+      },
+    ],
+  },
+  {
+    titulo: 'Operaciones de sucursal',
+    opciones: [
+      {
+        etiqueta: 'Recepciones',
+        icono: 'local_shipping',
+      },
+      {
+        etiqueta: 'Ventas',
+        icono: 'point_of_sale',
+      },
+      {
+        etiqueta: 'Inventario',
+        icono: 'inventory_2',
+      },
+      {
+        etiqueta: 'Informes de inventario',
+        icono: 'assessment',
+      },
+    ],
+  },
+  {
+    titulo: 'Consulta',
+    opciones: [
+      {
+        etiqueta: 'Telas',
+        icono: 'texture',
+      },
+      {
+        etiqueta: 'Proveedores',
+        icono: 'storefront',
+      },
+    ],
+  },
+];
+
+const MENU_VENDEDOR: SeccionMenu[] = [
+  {
+    titulo: 'Mi espacio',
+    opciones: [
+      {
+        etiqueta: 'Inicio',
+        icono: 'dashboard',
+        ruta: '/app',
+      },
+      {
+        etiqueta: 'Nueva venta',
+        icono: 'point_of_sale',
+      },
+      {
+        etiqueta: 'Mis ventas',
+        icono: 'receipt_long',
+      },
+    ],
+  },
+  {
+    titulo: 'Consulta',
+    opciones: [
+      {
+        etiqueta: 'Catálogo de telas',
+        icono: 'texture',
+      },
+      {
+        etiqueta: 'Existencias',
+        icono: 'inventory_2',
+      },
+    ],
+  },
+];
+
+const NOMBRES_ROL = {
+  ADMINISTRADOR: 'Administrador',
+  ENCARGADO: 'Encargado de sucursal',
+  VENDEDOR: 'Vendedor',
+};
+
+// ============================================================
+// 3. ICONO
+// ============================================================
+
+function Icono({
+  nombre,
+}: {
+  nombre: string;
+}) {
+  return (
+    <span
+      className="material-symbols-outlined"
+      aria-hidden="true"
+    >
+      {nombre}
+    </span>
+  );
+}
+
+// ============================================================
+// 4. COMPONENTE SIDEBAR
+// ============================================================
+
+export function Sidebar({
+  rol,
+}: SidebarProps) {
+  let secciones = MENU_VENDEDOR;
+
+  if (rol === 'ADMINISTRADOR') {
+    secciones = MENU_ADMINISTRADOR;
+  } else if (rol === 'ENCARGADO') {
+    secciones = MENU_ENCARGADO;
+  }
+
+  return (
+    <aside className="clv-sidebar">
+      {/* Marca institucional */}
+      <div className="clv-sidebar-brand">
+        <img
+          src="/logo-casa-la-victoria.png"
+          alt="Logotipo de Casa La Victoria"
+          className="clv-sidebar-logo"
+        />
+
+        <div className="clv-sidebar-brand-text">
+          <strong>Casa La Victoria</strong>
+          <span>Control de telas</span>
+        </div>
+      </div>
+
+      {/* Navegación */}
+      <nav
+        className="clv-sidebar-nav"
+        aria-label="Menú principal"
+      >
+        {secciones.map((seccion) => (
+          <div
+            className="clv-sidebar-section"
+            key={seccion.titulo}
+          >
+            <p className="clv-sidebar-section-title">
+              {seccion.titulo}
+            </p>
+
+            <div className="clv-sidebar-links">
+              {seccion.opciones.map((opcion) => {
+                if (opcion.ruta) {
+                  return (
+                    <NavLink
+                      key={opcion.etiqueta}
+                      to={opcion.ruta}
+                      end
+                      className={({ isActive }) =>
+                        [
+                          'clv-sidebar-link',
+                          isActive
+                            ? 'clv-sidebar-link--active'
+                            : '',
+                        ].join(' ')
+                      }
+                    >
+                      <Icono nombre={opcion.icono} />
+                      <span>{opcion.etiqueta}</span>
+                    </NavLink>
+                  );
+                }
+
+                // No crear enlaces a módulos inexistentes.
+                return (
+                  <span
+                    key={opcion.etiqueta}
+                    className="clv-sidebar-link clv-sidebar-link--disabled"
+                    title="Funcionalidad pendiente de implementación"
+                    aria-disabled="true"
+                  >
+                    <Icono nombre={opcion.icono} />
+                    <span>{opcion.etiqueta}</span>
+                    <Icono nombre="lock" />
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Rol autenticado */}
+      <div className="clv-sidebar-footer">
+        <Icono nombre="shield_person" />
+
+        <span>
+          Rol: {NOMBRES_ROL[rol]}
+        </span>
+      </div>
+    </aside>
+  );
+}

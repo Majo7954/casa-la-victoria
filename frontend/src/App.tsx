@@ -7,9 +7,11 @@ import {
 
 import { useAuth } from './context/useAuth';
 
+import { AppLayout } from './components/layout/AppLayout';
+
 import { LoginPage } from './features/auth/pages/LoginPage';
 
-import { AccesoCorrectoPage } from './pages/AccesoCorrectoPage';
+import { DashboardPage } from './features/dashboard/pages/DashboardPage';
 
 import { ProtectedRoute } from './routes/ProtectedRoute';
 
@@ -48,29 +50,38 @@ function RutaLogin() {
 }
 
 // ============================================================
-// 3. DEFINICIÓN DE RUTAS
+// 3. RUTAS DEL SISTEMA
 // ============================================================
 
 export default function App() {
   return (
     <Routes>
+      {/* Redirección inicial */}
       <Route
         path="/"
         element={<RutaInicial />}
       />
 
+      {/* Login público */}
       <Route
         path="/login"
         element={<RutaLogin />}
       />
 
+      {/* Rutas autenticadas */}
       <Route element={<ProtectedRoute />}>
         <Route
           path="/app"
-          element={<AccesoCorrectoPage />}
-        />
+          element={<AppLayout />}
+        >
+          <Route
+            index
+            element={<DashboardPage />}
+          />
+        </Route>
       </Route>
 
+      {/* Rutas desconocidas */}
       <Route
         path="*"
         element={<RutaInicial />}
