@@ -158,3 +158,66 @@ export async function actualizarUsuario(
     respuesta,
   );
 }
+
+// ============================================================
+// CAMBIAR ESTADO DE CUENTA
+// ============================================================
+
+export async function cambiarEstadoUsuarioEdicion(
+  accessToken: string,
+  idUsuario: string,
+  activo: boolean,
+): Promise<{ mensaje: string }> {
+  const respuesta = await fetch(
+    `${API_URL}/usuarios/${encodeURIComponent(idUsuario)}/estado`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ activo }),
+    },
+  );
+
+  return procesarRespuesta<{ mensaje: string }>(respuesta);
+}
+
+// ============================================================
+// CAMBIAR CORREO DE ACCESO
+// ============================================================
+
+export async function cambiarCorreoUsuarioEdicion(
+  accessToken: string,
+  idUsuario: string,
+  correo: string,
+): Promise<{ mensaje: string; usuario: { id_usuario: string; correo: string } }> {
+  const respuesta = await fetch(
+    `${API_URL}/usuarios/${encodeURIComponent(idUsuario)}/correo`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ correo }),
+    },
+  );
+
+  return procesarRespuesta(respuesta);
+}
+
+// RECUPERACIÓN INICIADA POR ADMINISTRADOR
+export async function enviarRecuperacionUsuario(
+  accessToken: string,
+  idUsuario: string,
+): Promise<{ mensaje: string }> {
+  const respuesta = await fetch(
+    `${API_URL}/usuarios/${encodeURIComponent(idUsuario)}/enviar-recuperacion`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  );
+  return procesarRespuesta<{ mensaje: string }>(respuesta);
+}

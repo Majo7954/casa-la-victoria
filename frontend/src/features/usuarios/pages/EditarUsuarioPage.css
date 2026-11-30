@@ -622,3 +622,85 @@
     width: 100%;
   }
 }
+
+/* ============================================================
+   CAMBIO DE CORREO Y ESTADO DE CUENTA
+   ============================================================ */
+
+.clv-edit-email-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.clv-edit-email-form label {
+  color: var(--edit-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clv-edit-email-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--edit-outline);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--edit-text);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.clv-edit-email-form input:focus-visible {
+  outline: 2px solid rgba(49, 94, 72, .35);
+  border-color: var(--edit-primary);
+}
+
+.clv-edit-email-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.clv-edit-state-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clv-edit-state-button:disabled { opacity: .6; cursor: not-allowed; }
+.clv-edit-state-button .material-symbols-outlined { font-size: 19px; }
+
+.clv-edit-state-button--deactivate {
+  color: #7a1810;
+  border: 1px solid #f1b6b2;
+  background: #fde8e7;
+}
+.clv-edit-state-button--deactivate:hover:not(:disabled) { background: #fbd1ce; }
+
+.clv-edit-state-button--activate {
+  color: #ffffff;
+  border: 1px solid var(--edit-primary);
+  background: var(--edit-primary);
+}
+.clv-edit-state-button--activate:hover:not(:disabled) { background: var(--edit-primary-hover); }
+
+.clv-edit-state-button:focus-visible {
+  outline: 3px solid #91b894;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .clv-edit-email-actions { flex-direction: column; }
+  .clv-edit-email-actions > * { width: 100%; }
+  .clv-edit-state-button { width: 100%; }
+}

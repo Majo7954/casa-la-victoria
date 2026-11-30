@@ -23,6 +23,8 @@ import { AuthService } from './auth.service';
 
 import { LoginDto } from './dto/login.dto';
 import { ActivarCuentaDto } from './dto/activar-cuenta.dto';
+import { SolicitarRecuperacionDto } from './dto/solicitar-recuperacion.dto';
+import { RestablecerContrasenaDto } from './dto/restablecer-contrasena.dto';
 
 import { Public } from './decorators/public.decorator';
 import { SoloAutenticado } from './decorators/solo-autenticado.decorator';
@@ -255,5 +257,26 @@ export class AuthController {
   @Post('activar-cuenta')
   activarCuenta(@Body() dto: ActivarCuentaDto) {
     return this.authService.activarCuenta(dto);
+  }
+  // RECUPERACIÓN PÚBLICA, SOLICITADA POR EL PROPIO TRABAJADOR
+
+  @Public()
+  @Post('solicitar-recuperacion')
+  solicitarRecuperacion(
+    @Body() dto: SolicitarRecuperacionDto,
+    @Headers('origin') origin: string | undefined,
+  ) {
+    this.comprobarOrigen(origin);
+    return this.authService.solicitarRecuperacion(dto.correo);
+  }
+
+  @Public()
+  @Post('restablecer-contrasena')
+  restablecerContrasena(
+    @Body() dto: RestablecerContrasenaDto,
+    @Headers('origin') origin: string | undefined,
+  ) {
+    this.comprobarOrigen(origin);
+    return this.authService.restablecerContrasena(dto.token_hash, dto.contrasena);
   }
 }

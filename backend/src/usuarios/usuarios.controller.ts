@@ -18,6 +18,7 @@ import { ConsultarUsuariosDto } from './dto/consultar-usuarios.dto';
 import { CrearUsuarioDto } from './dto/crear-usuario.dto';
 import { ActualizarUsuarioDto } from './dto/actualizar-usuario.dto';
 import { CambiarEstadoUsuarioDto } from './dto/cambiar-estado-usuario.dto';
+import { CambiarCorreoUsuarioDto } from './dto/cambiar-correo-usuario.dto';
 
 @Controller('usuarios')
 export class UsuariosController {
@@ -81,6 +82,21 @@ export class UsuariosController {
 
 
   // ============================================================
+  // CAMBIAR CORREO ELECTRÓNICO - SOLO ADMINISTRADOR
+  // ============================================================
+
+  @Permisos('USUARIOS_MODIFICAR')
+  @Patch(':id/correo')
+  cambiarCorreo(
+    @Param('id', new ParseUUIDPipe({ version: '4' }))
+    id: string,
+    @Body() dto: CambiarCorreoUsuarioDto,
+  ) {
+    return this.usuariosService.cambiarCorreoUsuario(id, dto);
+  }
+
+
+  // ============================================================
   // CONSULTAR SUCURSALES DISPONIBLES PARA FILTROS
   // ============================================================
 
@@ -105,4 +121,13 @@ export class UsuariosController {
   }
 
 
+
+  // SOLO ADMINISTRADOR: ENVIAR ENLACE DE RECUPERACIÓN
+  @Permisos('USUARIOS_MODIFICAR')
+  @Post(':id/enviar-recuperacion')
+  enviarRecuperacion(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
+    return this.usuariosService.enviarRecuperacionUsuario(id);
+  }
 }

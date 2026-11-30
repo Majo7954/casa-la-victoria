@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 
 import { ConfigService } from '@nestjs/config';
+import { createClient } from '@supabase/supabase-js';
 
 import { SupabaseService } from '../supabase/supabase.service';
 
@@ -23,6 +24,7 @@ import {
 import { ActualizarUsuarioDto } from './dto/actualizar-usuario.dto';
 
 import { CambiarEstadoUsuarioDto } from './dto/cambiar-estado-usuario.dto';
+import { CambiarCorreoUsuarioDto } from './dto/cambiar-correo-usuario.dto';
 
 @Injectable()
 export class UsuariosService {
@@ -706,6 +708,106 @@ export class UsuariosService {
 
 
   // ============================================================
+  // CAMBIO ADMINISTRATIVO DIRECTO DE CORREO
+  // ============================================================
+
+  async cambiarCorreoUsuario(
+    idUsuario: string,
+    dto: CambiarCorreoUsuarioDto,
+  ) {
+    const supabase = this.supabaseService.getClient();
+    const correoNuevo = dto.correo.trim().toLowerCase();
+
+    // No modificar cuentas que todavía dependen del enlace
+    // de invitación inicial: el correo original se usa para
+    // completar el proceso de activación.
+    const { data: perfil, error: errorPerfil } = await supabase
+      .from('usuarios')
+      .select('id_usuario, fecha_activacion')
+      .eq('id_usuario', idUsuario)
+      .maybeSingle();
+
+    if (errorPerfil) {
+      throw new InternalServerErrorException(
+        'No se pudo comprobar el usuario',
+      );
+    }
+
+    if (!perfil) {
+      throw new NotFoundException('El usuario no existe');
+    }
+
+    if (!perfil.fecha_activacion) {
+      throw new ConflictException(
+        'La cuenta aún está pendiente de activación. Complete la invitación antes de cambiar el correo.',
+      );
+    }
+
+    const { data: actual, error: errorActual } =
+      await supabase.auth.admin.getUserById(idUsuario);
+
+    if (errorActual || !actual.user) {
+      throw new InternalServerErrorException(
+        'No se pudo consultar el correo actual',
+      );
+    }
+
+    const correoAnterior = actual.user.email ?? '';
+
+    if (correoAnterior.toLowerCase() === correoNuevo) {
+      throw new ConflictException(
+        'El nuevo correo debe ser diferente del actual',
+      );
+    }
+
+    // Supabase Auth aplica la unicidad de correos. No se
+    // consulta auth.users directamente desde el frontend.
+    const { data: resultado, error: errorCambio } =
+      await supabase.auth.admin.updateUserById(idUsuario, {
+        email: correoNuevo,
+        email_confirm: true,
+      });
+
+    if (errorCambio) {
+      if (
+        /already|registered|exists|duplicate|unique|taken/i.test(
+          errorCambio.message,
+        ) || errorCambio.status === 422
+      ) {
+        throw new ConflictException(
+          'El nuevo correo ya está registrado o no está disponible',
+        );
+      }
+
+      this.logger.error(
+        `Error al cambiar correo de ${idUsuario}: ${errorCambio.message}`,
+      );
+      throw new BadGatewayException(
+        'Supabase Auth no pudo actualizar el correo',
+      );
+    }
+
+    if (!resultado.user ||
+        resultado.user.email?.toLowerCase() !== correoNuevo) {
+      this.logger.error(
+        `Supabase no confirmó el correo actualizado de ${idUsuario}`,
+      );
+      throw new BadGatewayException(
+        'No se pudo confirmar el cambio de correo',
+      );
+    }
+
+    return {
+      mensaje: 'Correo electrónico actualizado correctamente',
+      usuario: {
+        id_usuario: idUsuario,
+        correo: resultado.user.email,
+      },
+    };
+  }
+
+
+  // ============================================================
   // CONSULTAR SUCURSALES PARA LOS FILTROS DE USUARIOS
   // ============================================================
 
@@ -733,4 +835,58 @@ export class UsuariosService {
     };
   }
 
+
+  // ============================================================
+  // ENVIAR RECUPERACIÓN DE CONTRASEÑA POR EL ADMINISTRADOR
+  // ============================================================
+
+  async enviarRecuperacionUsuario(idUsuario: string) {
+    const supabase = this.supabaseService.getClient();
+    const { data: perfil, error: errorPerfil } = await supabase
+      .from('usuarios')
+      .select('id_usuario, activo, fecha_activacion')
+      .eq('id_usuario', idUsuario)
+      .maybeSingle();
+
+    if (errorPerfil) {
+      throw new InternalServerErrorException('No se pudo consultar la cuenta');
+    }
+    if (!perfil) throw new NotFoundException('El usuario no existe');
+    if (!perfil.activo || !perfil.fecha_activacion) {
+      throw new ConflictException('Solo se puede enviar recuperación a cuentas activas');
+    }
+
+    const { data: identidad, error: errorAuth } =
+      await supabase.auth.admin.getUserById(idUsuario);
+    if (errorAuth || !identidad.user?.email) {
+      throw new InternalServerErrorException('No se pudo obtener el correo del usuario');
+    }
+
+    const url = this.configService.get<string>('SUPABASE_URL');
+    const key = this.configService.get<string>('SUPABASE_PUBLISHABLE_KEY');
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL');
+    if (!url || !key || !frontendUrl) {
+      throw new InternalServerErrorException('La recuperación no está configurada');
+    }
+
+    const authClient = createClient(url, key, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false,
+      },
+    });
+
+    const { error: errorEnvio } = await authClient.auth.resetPasswordForEmail(
+      identidad.user.email,
+      { redirectTo: `${frontendUrl.replace(/\/$/, '')}/restablecer-contrasena` },
+    );
+
+    if (errorEnvio) {
+      this.logger.warn(`No se pudo enviar recuperación al usuario ${idUsuario}: ${errorEnvio.message}`);
+      throw new BadGatewayException('No fue posible enviar el enlace de recuperación');
+    }
+
+    return { mensaje: 'Se solicitó el envío de recuperación al correo del trabajador' };
+  }
 }

@@ -1,5 +1,6 @@
 
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   InternalServerErrorException,
@@ -449,5 +450,74 @@ export class AuthService {
         estado: 'ACTIVO',
       },
     };
+  }
+
+  // ============================================================
+  // 8. SOLICITAR RECUPERACIÓN DESDE LOGIN (RESPUESTA GENÉRICA)
+  // ============================================================
+
+  async solicitarRecuperacion(correo: string) {
+    const respuestaGenerica = {
+      mensaje: 'Si el correo corresponde a una cuenta registrada, recibirá instrucciones para restablecer su contraseña.',
+    };
+
+    // La respuesta pública nunca confirma si la dirección está registrada.
+    // Supabase controla sus límites propios; agregar limitación por IP
+    // en el servidor antes de habilitar este endpoint en producción.
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL');
+    if (!frontendUrl) {
+      throw new InternalServerErrorException('FRONTEND_URL no está configurado');
+    }
+
+    const authClient = this.crearClienteAuth();
+    const { error } = await authClient.auth.resetPasswordForEmail(
+      correo.trim().toLowerCase(),
+      { redirectTo: `${frontendUrl.replace(/\/$/, '')}/restablecer-contrasena` },
+    );
+
+    if (error) {
+      // No revelar errores de usuario inexistente o límites por dirección.
+      // Las fallas operativas deben diagnosticarse en los registros.
+      return respuestaGenerica;
+    }
+
+    return respuestaGenerica;
+  }
+
+  // ============================================================
+  // 9. CONFIRMAR RECUPERACIÓN CON TOKEN HASH DE SUPABASE
+  // ============================================================
+
+  async restablecerContrasena(tokenHash: string, contrasena: string) {
+    if (contrasena.length < 8 || contrasena.length > 72) {
+      throw new BadRequestException('La contraseña debe tener entre 8 y 72 caracteres');
+    }
+
+    const authClient = this.crearClienteAuth();
+    const { data, error } = await authClient.auth.verifyOtp({
+      type: 'recovery',
+      token_hash: tokenHash,
+    });
+
+    if (error || !data.user || !data.session) {
+      throw new UnauthorizedException('El enlace de recuperación no es válido o ha expirado');
+    }
+
+    // No activar cuentas suspendidas o sin activación.
+    // La verificación se repite en el guard de cada endpoint.
+    await this.consultarPerfilHabilitado(data.user.id);
+
+    const { error: errorActualizacion } = await authClient.auth.updateUser({
+      password: contrasena,
+    });
+
+    if (errorActualizacion) {
+      throw new BadRequestException(
+        'No se pudo actualizar la contraseña. Verifique los requisitos de seguridad',
+      );
+    }
+
+    await authClient.auth.signOut({ scope: 'local' });
+    return { mensaje: 'Contraseña actualizada correctamente. Inicie sesión con su nueva contraseña.' };
   }
 }

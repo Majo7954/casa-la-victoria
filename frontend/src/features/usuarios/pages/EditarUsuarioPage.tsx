@@ -22,6 +22,9 @@ import {
   obtenerUsuarioEdicion,
   obtenerSucursalesEdicion,
   actualizarUsuario,
+  cambiarEstadoUsuarioEdicion,
+  cambiarCorreoUsuarioEdicion,
+  enviarRecuperacionUsuario,
 } from '../services/editar-usuario.service';
 
 import type {
@@ -104,6 +107,25 @@ export function EditarUsuarioPage() {
 
   const [confirmacionAbierta, setConfirmacionAbierta] =
     useState(false);
+
+  // Operaciones administrativas independientes.
+  const [correoNuevo, setCorreoNuevo] = useState('');
+  const [editandoCorreo, setEditandoCorreo] = useState(false);
+  const [confirmarCorreo, setConfirmarCorreo] = useState(false);
+  const [guardandoCorreo, setGuardandoCorreo] = useState(false);
+  const [errorCorreo, setErrorCorreo] = useState('');
+  const [exitoCorreo, setExitoCorreo] = useState('');
+
+  const [confirmarEstado, setConfirmarEstado] = useState(false);
+  const [guardandoEstado, setGuardandoEstado] = useState(false);
+  const [errorRecuperacion, setErrorRecuperacion] = useState('');
+  const [exitoRecuperacion, setExitoRecuperacion] = useState('');
+  const [enviandoRecuperacion, setEnviandoRecuperacion] = useState(false);
+  const [confirmarRecuperacion, setConfirmarRecuperacion] = useState(false);
+
+  const [errorEstado, setErrorEstado] = useState('');
+  const [exitoEstado, setExitoEstado] = useState('');
+
 
   // ==========================================================
   // CARGAR USUARIO Y SUCURSALES
@@ -409,6 +431,94 @@ export function EditarUsuarioPage() {
   }
 
   // ==========================================================
+  // CAMBIAR CORREO DE ACCESO
+  // ==========================================================
+
+  function solicitarCambioCorreo() {
+    if (!usuario || !correoNuevo.trim()) {
+      setErrorCorreo('Ingrese el nuevo correo electrónico.');
+      return;
+    }
+
+    const correo = correoNuevo.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      setErrorCorreo('Ingrese una dirección de correo válida.');
+      return;
+    }
+    if (correo === usuario.correo.toLowerCase()) {
+      setErrorCorreo('El correo nuevo debe ser diferente al actual.');
+      return;
+    }
+
+    setErrorCorreo('');
+    setExitoCorreo('');
+    setConfirmarCorreo(true);
+  }
+
+  async function confirmarCambioCorreo() {
+    if (!id || !accessToken || !usuario || guardandoCorreo) return;
+    setGuardandoCorreo(true);
+    setErrorCorreo('');
+    setExitoCorreo('');
+
+    try {
+      await cambiarCorreoUsuarioEdicion(
+        accessToken,
+        id,
+        correoNuevo.trim().toLowerCase(),
+      );
+      const actualizado = await obtenerUsuarioEdicion(accessToken, id);
+      setUsuario(actualizado);
+      setCorreoNuevo('');
+      setEditandoCorreo(false);
+      setExitoCorreo('El correo de acceso fue actualizado correctamente.');
+    } catch (errorDesconocido) {
+      setErrorCorreo(
+        errorDesconocido instanceof Error
+          ? errorDesconocido.message
+          : 'No fue posible cambiar el correo.',
+      );
+    } finally {
+      setConfirmarCorreo(false);
+      setGuardandoCorreo(false);
+    }
+  }
+
+  // ==========================================================
+  // DESACTIVAR Y REACTIVAR CUENTA
+  // ==========================================================
+
+  async function confirmarCambioEstado() {
+    if (!id || !accessToken || !usuario || guardandoEstado) return;
+    if (usuario.estado === 'PENDIENTE_ACTIVACION') return;
+
+    const nuevoActivo = usuario.estado === 'INACTIVO';
+    setGuardandoEstado(true);
+    setErrorEstado('');
+    setExitoEstado('');
+
+    try {
+      await cambiarEstadoUsuarioEdicion(accessToken, id, nuevoActivo);
+      const actualizado = await obtenerUsuarioEdicion(accessToken, id);
+      setUsuario(actualizado);
+      setExitoEstado(
+        nuevoActivo
+          ? 'La cuenta fue reactivada correctamente.'
+          : 'La cuenta fue desactivada correctamente.',
+      );
+    } catch (errorDesconocido) {
+      setErrorEstado(
+        errorDesconocido instanceof Error
+          ? errorDesconocido.message
+          : 'No fue posible cambiar el estado de la cuenta.',
+      );
+    } finally {
+      setConfirmarEstado(false);
+      setGuardandoEstado(false);
+    }
+  }
+
+  // ==========================================================
   // ESTADOS DE CARGA
   // ==========================================================
 
@@ -671,47 +781,100 @@ export function EditarUsuarioPage() {
             <div className="clv-edit-card-heading">
               <div>
                 <h2>Correo electrónico de acceso</h2>
-                <p>
-                  El cambio de correo requerirá verificar
-                  la nueva dirección antes de aplicarse.
-                </p>
+                <p>Solo el administrador puede modificar el correo de acceso.</p>
               </div>
             </div>
 
             <div className="clv-edit-fields">
+              {exitoCorreo && (
+                <div className="clv-edit-message clv-edit-message--success" role="status">
+                  <Icono nombre="check_circle" />
+                  <span>{exitoCorreo}</span>
+                </div>
+              )}
+              {errorCorreo && (
+                <div className="clv-edit-message clv-edit-message--error" role="alert">
+                  <Icono nombre="error" />
+                  <span>{errorCorreo}</span>
+                </div>
+              )}
+
               <div className="clv-edit-email-current">
                 <Icono nombre="mail" />
-
                 <div>
                   <small>Correo de acceso actual</small>
                   <strong>{usuario.correo}</strong>
                 </div>
               </div>
 
+              {editandoCorreo ? (
+                <div className="clv-edit-email-form">
+                  <label htmlFor="clv-correo-nuevo">Nuevo correo electrónico *</label>
+                  <input
+                    id="clv-correo-nuevo"
+                    type="email"
+                    autoComplete="off"
+                    maxLength={254}
+                    placeholder="nuevo.correo@ejemplo.com"
+                    value={correoNuevo}
+                    disabled={guardandoCorreo}
+                    onChange={(evento) => {
+                      setCorreoNuevo(evento.target.value);
+                      setErrorCorreo('');
+                    }}
+                  />
+                  <div className="clv-edit-email-actions">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={guardandoCorreo}
+                      onClick={() => {
+                        setEditandoCorreo(false);
+                        setCorreoNuevo('');
+                        setErrorCorreo('');
+                      }}
+                    >
+                      Cancelar
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={guardandoCorreo}
+                      leftIcon={<Icono nombre="mail" />}
+                      onClick={solicitarCambioCorreo}
+                    >
+                      Cambiar correo
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={guardandoCorreo || usuario.estado === 'PENDIENTE_ACTIVACION'}
+                  leftIcon={<Icono nombre="edit" />}
+                  onClick={() => {
+                    setEditandoCorreo(true);
+                    setExitoCorreo('');
+                  }}
+                >
+                  Cambiar correo electrónico
+                </Button>
+              )}
+
               <div className="clv-edit-info-notice">
                 <Icono nombre="info" />
                 <p>
-                  Solo el administrador podrá solicitar
-                  cambios de correo. El correo actual
-                  permanecerá vigente hasta que el
-                  trabajador verifique la nueva dirección.
+                  El correo se actualizará directamente después de su confirmación
+                  como administrador. No se enviará un enlace de verificación.
+                  Revise con cuidado la dirección: una equivocación puede impedir
+                  que el trabajador acceda a su cuenta.
                 </p>
               </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                disabled
-                leftIcon={<Icono nombre="forward_to_inbox" />}
-                title="Pendiente de implementar el proceso de verificación"
-              >
-                Solicitar cambio de correo
-              </Button>
-
-              <small className="clv-edit-feature-note">
-                Esta operación se conectará por separado
-                a un flujo de verificación de correo.
-              </small>
+              {usuario.estado === 'PENDIENTE_ACTIVACION' && (
+                <small className="clv-edit-feature-note">
+                  Primero debe completarse la activación inicial del trabajador.
+                </small>
+              )}
             </div>
           </section>
         </div>
@@ -733,21 +896,31 @@ export function EditarUsuarioPage() {
               su propia clave mediante un enlace seguro.
             </p>
 
+            {errorRecuperacion && (
+              <div role="alert" className="clv-edit-message clv-edit-message--error">
+                {errorRecuperacion}
+              </div>
+            )}
+            {exitoRecuperacion && (
+              <div role="status" className="clv-edit-message clv-edit-message--success">
+                {exitoRecuperacion}
+              </div>
+            )}
             <Button
               type="button"
               variant="outline"
               fullWidth
-              disabled
+              disabled={enviandoRecuperacion || usuario.estado !== 'ACTIVO'}
               leftIcon={<Icono nombre="forward_to_inbox" />}
-              title="Pendiente de implementar el restablecimiento por correo"
+              onClick={() => setConfirmarRecuperacion(true)}
             >
               Enviar enlace de contraseña
             </Button>
-
-            <small className="clv-edit-feature-note">
-              La recuperación de contraseña se implementará
-              como una operación independiente.
-            </small>
+            {usuario.estado !== 'ACTIVO' && (
+              <small className="clv-edit-feature-note">
+                Solo se puede enviar a cuentas activas.
+              </small>
+            )}
           </section>
 
           <section className="clv-edit-card clv-edit-side-card">
@@ -756,9 +929,7 @@ export function EditarUsuarioPage() {
               Estado de la cuenta
             </h3>
 
-            <span
-              className={`clv-edit-status clv-edit-status--${usuario.estado.toLowerCase()}`}
-            >
+            <span className={`clv-edit-status clv-edit-status--${usuario.estado.toLowerCase()}`}>
               {usuario.estado === 'ACTIVO'
                 ? 'Activo'
                 : usuario.estado === 'INACTIVO'
@@ -766,22 +937,104 @@ export function EditarUsuarioPage() {
                   : 'Pendiente de activación'}
             </span>
 
+            {exitoEstado && (
+              <div className="clv-edit-message clv-edit-message--success" role="status">
+                <Icono nombre="check_circle" />
+                <span>{exitoEstado}</span>
+              </div>
+            )}
+            {errorEstado && (
+              <div className="clv-edit-message clv-edit-message--error" role="alert">
+                <Icono nombre="error" />
+                <span>{errorEstado}</span>
+              </div>
+            )}
+
             <div className="clv-edit-security-notice">
               <Icono nombre="gpp_maybe" />
               <p>
-                No se permite desactivar ni cambiar
-                de rol al último administrador activo.
-                Las cuentas no se eliminan físicamente.
+                No se puede desactivar al último administrador activo.
+                Las cuentas se inactivan sin eliminar su historial.
               </p>
             </div>
 
-            <p className="clv-edit-feature-note">
-              La desactivación y reactivación se integrarán
-              con la función de cambio de estado existente.
-            </p>
+            {usuario.estado === 'PENDIENTE_ACTIVACION' ? (
+              <p className="clv-edit-feature-note">
+                La cuenta aún requiere completar la invitación de activación.
+                No puede reactivarse desde este panel.
+              </p>
+            ) : (
+              <button
+                type="button"
+                className={usuario.estado === 'ACTIVO'
+                  ? 'clv-edit-state-button clv-edit-state-button--deactivate'
+                  : 'clv-edit-state-button clv-edit-state-button--activate'}
+                disabled={guardandoEstado}
+                onClick={() => {
+                  setErrorEstado('');
+                  setExitoEstado('');
+                  setConfirmarEstado(true);
+                }}
+              >
+                <Icono nombre={usuario.estado === 'ACTIVO' ? 'person_off' : 'person_check'} />
+                {usuario.estado === 'ACTIVO' ? 'Desactivar cuenta' : 'Reactivar cuenta'}
+              </button>
+            )}
           </section>
         </aside>
       </div>
+
+      {confirmarRecuperacion && (
+        <div className="clv-edit-modal-overlay">
+          <div
+            className="clv-edit-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clv-recuperacion-titulo"
+          >
+            <h2 id="clv-recuperacion-titulo">Enviar recuperación de contraseña</h2>
+            <p>
+              ¿Enviar un enlace de recuperación a <strong>{usuario.correo}</strong>?
+              El trabajador establecerá su propia contraseña. Usted no tendrá acceso a ella.
+            </p>
+            <footer>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={enviandoRecuperacion}
+                onClick={() => setConfirmarRecuperacion(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                isLoading={enviandoRecuperacion}
+                loadingLabel="Enviando..."
+                onClick={async () => {
+                  if (!accessToken || !id || enviandoRecuperacion) return;
+                  setEnviandoRecuperacion(true);
+                  setErrorRecuperacion('');
+                  setExitoRecuperacion('');
+                  try {
+                    const resultado = await enviarRecuperacionUsuario(accessToken, id);
+                    setExitoRecuperacion(resultado.mensaje);
+                    setConfirmarRecuperacion(false);
+                  } catch (errorDesconocido) {
+                    setErrorRecuperacion(errorDesconocido instanceof Error
+                      ? errorDesconocido.message
+                      : 'No se pudo enviar el enlace.');
+                    setConfirmarRecuperacion(false);
+                  } finally {
+                    setEnviandoRecuperacion(false);
+                  }
+                }}
+              >
+                Confirmar envío
+              </Button>
+            </footer>
+          </div>
+        </div>
+      )}
 
       {/* ==================================================
           CONFIRMACIÓN DE CAMBIO DE ASIGNACIÓN
@@ -850,6 +1103,55 @@ export function EditarUsuarioPage() {
                 }}
               >
                 Confirmar cambios
+              </Button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {confirmarCorreo && (
+        <div className="clv-edit-modal-overlay">
+          <div className="clv-edit-modal" role="dialog" aria-modal="true"
+            aria-labelledby="clv-confirmar-correo-title">
+            <h2 id="clv-confirmar-correo-title">Confirmar cambio de correo</h2>
+            <p>
+              El nuevo correo quedará habilitado inmediatamente, sin verificación.
+              Compruebe ambas direcciones antes de continuar.
+            </p>
+            <div className="clv-edit-confirm-details">
+              <div><span>Correo actual</span><strong>{usuario.correo}</strong></div>
+              <div><span>Nuevo correo</span><strong>{correoNuevo.trim().toLowerCase()}</strong></div>
+            </div>
+            <footer>
+              <Button type="button" variant="outline" disabled={guardandoCorreo}
+                onClick={() => setConfirmarCorreo(false)}>Cancelar</Button>
+              <Button type="button" isLoading={guardandoCorreo}
+                loadingLabel="Actualizando..." onClick={() => void confirmarCambioCorreo()}>
+                Confirmar cambio
+              </Button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {confirmarEstado && (
+        <div className="clv-edit-modal-overlay">
+          <div className="clv-edit-modal" role="dialog" aria-modal="true"
+            aria-labelledby="clv-confirmar-estado-title">
+            <h2 id="clv-confirmar-estado-title">
+              {usuario.estado === 'ACTIVO' ? 'Confirmar desactivación' : 'Confirmar reactivación'}
+            </h2>
+            <p>
+              {usuario.estado === 'ACTIVO'
+                ? `¿Desea desactivar la cuenta de ${nombreCompleto(usuario)}? Perderá acceso al sistema y conservará su historial.`
+                : `¿Desea reactivar la cuenta de ${nombreCompleto(usuario)}? Recuperará el acceso según su rol.`}
+            </p>
+            <footer>
+              <Button type="button" variant="outline" disabled={guardandoEstado}
+                onClick={() => setConfirmarEstado(false)}>Cancelar</Button>
+              <Button type="button" isLoading={guardandoEstado}
+                loadingLabel="Aplicando..." onClick={() => void confirmarCambioEstado()}>
+                {usuario.estado === 'ACTIVO' ? 'Desactivar cuenta' : 'Reactivar cuenta'}
               </Button>
             </footer>
           </div>

@@ -23,6 +23,10 @@ import { ProtectedRoute } from './routes/ProtectedRoute';
 
 import { EditarUsuarioPage } from './features/usuarios/pages/EditarUsuarioPage';
 
+import { RecuperarContrasenaPage } from './features/auth/pages/RecuperarContrasenaPage';
+
+import { RestablecerContrasenaPage } from './features/auth/pages/RestablecerContrasenaPage';
+
 // ============================================================
 // 1. RUTA INICIAL
 // ============================================================
@@ -108,6 +112,16 @@ export default function App() {
       <Route
         path="/activar-cuenta"
         element={<ActivarCuentaPage />}
+      />
+
+      <Route
+        path="/recuperar-contrasena"
+        element={<RecuperarContrasenaPage />}
+      />
+
+      <Route
+        path="/restablecer-contrasena"
+        element={<RestablecerContrasenaPage />}
       />
 
       {/* ======================================================

@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import type { FormEvent } from 'react';
 
-import { useNavigate } from 'react-router';
+import { useNavigate, Link } from 'react-router-dom';
 
 import { Button } from '../../../components/ui/Button/Button';
 
@@ -80,10 +80,6 @@ export function LoginPage() {
   const [mensajeAlerta, setMensajeAlerta] =
     useState('');
 
-  const [
-    avisoRecuperacion,
-    setAvisoRecuperacion,
-  ] = useState(false);
 
   // ==========================================================
   // 4. LIMPIAR ALERTAS
@@ -92,7 +88,6 @@ export function LoginPage() {
   function limpiarAlertas() {
     setTipoAlerta(null);
     setMensajeAlerta('');
-    setAvisoRecuperacion(false);
   }
 
   // ==========================================================
@@ -321,31 +316,6 @@ export function LoginPage() {
           )}
 
           {/* ============================================
-              AVISO DE RECUPERACIÓN
-              ============================================ */}
-
-          {avisoRecuperacion && (
-            <div
-              className="auth-alert auth-alert--info"
-              role="status"
-            >
-              <Icono nombre="info" />
-
-              <div>
-                <strong>
-                  Recuperación de contraseña
-                </strong>
-
-                <p>
-                  Esta función se integrará
-                  con Supabase Auth y el servicio
-                  de correo en una siguiente etapa.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================
               FORMULARIO DE LOGIN
               ============================================ */}
 
@@ -399,17 +369,13 @@ export function LoginPage() {
               }
               error={errorContrasena}
               labelAction={
-                <button
-                  type="button"
+                <Link
+                  to="/recuperar-contrasena"
                   className="auth-forgot"
-                  disabled={cargando}
-                  onClick={() => {
-                    limpiarAlertas();
-                    setAvisoRecuperacion(true);
-                  }}
+                  onClick={limpiarAlertas}
                 >
                   ¿Olvidó su contraseña?
-                </button>
+                </Link>
               }
               rightAction={
                 <button
