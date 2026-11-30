@@ -25,7 +25,7 @@ interface SeccionMenu {
 }
 
 // ============================================================
-// 2. MENÚS SEGÚN EL ROL
+// 2. MENÚ DEL ADMINISTRADOR
 // ============================================================
 
 const MENU_ADMINISTRADOR: SeccionMenu[] = [
@@ -74,10 +74,15 @@ const MENU_ADMINISTRADOR: SeccionMenu[] = [
       {
         etiqueta: 'Usuarios',
         icono: 'group',
+        ruta: '/app/usuarios',
       },
     ],
   },
 ];
+
+// ============================================================
+// 3. MENÚ DEL ENCARGADO
+// ============================================================
 
 const MENU_ENCARGADO: SeccionMenu[] = [
   {
@@ -126,6 +131,10 @@ const MENU_ENCARGADO: SeccionMenu[] = [
   },
 ];
 
+// ============================================================
+// 4. MENÚ DEL VENDEDOR
+// ============================================================
+
 const MENU_VENDEDOR: SeccionMenu[] = [
   {
     titulo: 'Mi espacio',
@@ -160,6 +169,10 @@ const MENU_VENDEDOR: SeccionMenu[] = [
   },
 ];
 
+// ============================================================
+// 5. NOMBRES DE ROLES
+// ============================================================
+
 const NOMBRES_ROL = {
   ADMINISTRADOR: 'Administrador',
   ENCARGADO: 'Encargado de sucursal',
@@ -167,7 +180,7 @@ const NOMBRES_ROL = {
 };
 
 // ============================================================
-// 3. ICONO
+// 6. ICONOS
 // ============================================================
 
 function Icono({
@@ -186,7 +199,7 @@ function Icono({
 }
 
 // ============================================================
-// 4. COMPONENTE SIDEBAR
+// 7. COMPONENTE
 // ============================================================
 
 export function Sidebar({
@@ -202,7 +215,6 @@ export function Sidebar({
 
   return (
     <aside className="clv-sidebar">
-      {/* Marca institucional */}
       <div className="clv-sidebar-brand">
         <img
           src="/logo-casa-la-victoria.png"
@@ -216,7 +228,6 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* Navegación */}
       <nav
         className="clv-sidebar-nav"
         aria-label="Menú principal"
@@ -253,11 +264,13 @@ export function Sidebar({
                   );
                 }
 
-                // No crear enlaces a módulos inexistentes.
                 return (
                   <span
                     key={opcion.etiqueta}
-                    className="clv-sidebar-link clv-sidebar-link--disabled"
+                    className={
+                      'clv-sidebar-link ' +
+                      'clv-sidebar-link--disabled'
+                    }
                     title="Funcionalidad pendiente de implementación"
                     aria-disabled="true"
                   >
@@ -272,10 +285,8 @@ export function Sidebar({
         ))}
       </nav>
 
-      {/* Rol autenticado */}
       <div className="clv-sidebar-footer">
         <Icono nombre="shield_person" />
-
         <span>
           Rol: {NOMBRES_ROL[rol]}
         </span>

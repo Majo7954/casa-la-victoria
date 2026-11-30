@@ -37,42 +37,33 @@ export class UsuariosService {
   // 1. LISTAR USUARIOS
   // ============================================================
 
+  
   async listarUsuarios(filtros: ConsultarUsuariosDto) {
-    const { pagina, limite } = filtros;
+    // ==========================================================
+    // 1. EJECUTAR CONSULTA SEGURA EN POSTGRESQL
+    // ==========================================================
 
-    const desde = (pagina - 1) * limite;
-    const hasta = desde + limite - 1;
+    const supabase = this.supabaseService.getClient();
 
-    const { data, count, error } = await this.supabaseService
-      .getClient()
-      .from('usuarios')
-      .select(
-        `
-          id_usuario,
-          nombres,
-          apellidos,
-          activo,
-          fecha_activacion,
-          fecha_creacion,
-          rol:roles (
-            codigo,
-            nombre
-          ),
-          sucursal:sucursales (
-            id_sucursal,
-            nombre
-          )
-        `,
-        { count: 'exact' },
-      )
-      .order('fecha_creacion', {
-        ascending: false,
-      })
-      .range(desde, hasta);
+    const { data, error } = await supabase.rpc(
+      'clv_consultar_usuarios',
+      {
+        p_pagina: filtros.pagina,
+        p_limite: filtros.limite,
+        p_busqueda: filtros.busqueda ?? null,
+        p_codigo_rol: filtros.codigo_rol ?? null,
+        p_id_sucursal: filtros.id_sucursal ?? null,
+        p_estado: filtros.estado ?? null,
+      },
+    );
+
+    // ==========================================================
+    // 2. CONTROLAR ERRORES DE LA CONSULTA
+    // ==========================================================
 
     if (error) {
       this.logger.error(
-        `Error al listar usuarios: ${error.message}`,
+        `Error al consultar usuarios: ${error.message}`,
       );
 
       throw new InternalServerErrorException(
@@ -80,25 +71,122 @@ export class UsuariosService {
       );
     }
 
-    const usuarios = (data ?? []).map((usuario) => ({
-      ...usuario,
-      estado: usuario.activo
-        ? 'ACTIVO'
-        : usuario.fecha_activacion
-          ? 'INACTIVO'
-          : 'PENDIENTE_ACTIVACION',
-    }));
+    // ==========================================================
+    // 3. VERIFICAR EL FORMATO DE RESPUESTA
+    // ==========================================================
 
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      Array.isArray(data) ||
+      !Array.isArray(data.usuarios) ||
+      !data.paginacion
+    ) {
+      this.logger.error(
+        'La consulta de usuarios devolvió un formato inválido',
+      );
+
+      throw new InternalServerErrorException(
+        'La consulta de usuarios devolvió una respuesta inválida',
+      );
+    }
+
+    // ==========================================================
+    // 4. DEVOLVER LOS DATOS REALES AL CONTROLADOR
+    // ==========================================================
+
+    return data;
+  }
+
+  // ============================================================
+  // CONSULTAR UN USUARIO PARA EDICIÓN
+  // ============================================================
+
+  async obtenerUsuario(idUsuario: string) {
+    const supabase = this.supabaseService.getClient();
+
+    // 1. Consultar el perfil y sus relaciones.
+    const { data: usuario, error } = await supabase
+      .from('usuarios')
+      .select(`
+        id_usuario,
+        nombres,
+        apellidos,
+        activo,
+        fecha_activacion,
+        rol:roles (
+          codigo,
+          nombre
+        ),
+        sucursal:sucursales (
+          id_sucursal,
+          nombre
+        )
+      `)
+      .eq('id_usuario', idUsuario)
+      .maybeSingle();
+
+    if (error) {
+      this.logger.error(
+        `Error al consultar usuario ${idUsuario}: ${error.message}`,
+      );
+
+      throw new InternalServerErrorException(
+        'No se pudo consultar el usuario',
+      );
+    }
+
+    if (!usuario) {
+      throw new NotFoundException(
+        'El usuario no existe',
+      );
+    }
+
+    // 2. Consultar el correo desde Supabase Auth.
+    const {
+      data: identidad,
+      error: errorAuth,
+    } = await supabase.auth.admin.getUserById(
+      idUsuario,
+    );
+
+    if (errorAuth || !identidad.user) {
+      this.logger.error(
+        `No se pudo consultar la identidad ${idUsuario}: ${errorAuth?.message ?? 'Usuario no encontrado'}`,
+      );
+
+      throw new InternalServerErrorException(
+        'No se pudo consultar el correo del usuario',
+      );
+    }
+
+    const rol = Array.isArray(usuario.rol)
+      ? usuario.rol[0]
+      : usuario.rol;
+
+    const sucursal = Array.isArray(usuario.sucursal)
+      ? usuario.sucursal[0]
+      : usuario.sucursal;
+
+    // 3. Devolver solamente la información necesaria.
     return {
-      usuarios,
-      paginacion: {
-        pagina,
-        limite,
-        total: count ?? 0,
-        total_paginas: Math.ceil((count ?? 0) / limite),
+      usuario: {
+        id_usuario: usuario.id_usuario,
+        nombres: usuario.nombres,
+        apellidos: usuario.apellidos,
+        correo: identidad.user.email ?? '',
+        rol,
+        sucursal,
+        estado: usuario.activo
+          ? 'ACTIVO'
+          : usuario.fecha_activacion
+            ? 'INACTIVO'
+            : 'PENDIENTE_ACTIVACION',
       },
     };
   }
+
+
 
   // ============================================================
   // 2. REGISTRAR USUARIO Y SOLICITAR INVITACIÓN
@@ -615,4 +703,34 @@ export class UsuariosService {
       },
     };
   }
+
+
+  // ============================================================
+  // CONSULTAR SUCURSALES PARA LOS FILTROS DE USUARIOS
+  // ============================================================
+
+  async listarSucursalesParaFiltro() {
+    const { data, error } = await this.supabaseService
+      .getClient()
+      .from('sucursales')
+      .select('id_sucursal, nombre, activo, es_matriz')
+      .order('nombre', {
+        ascending: true,
+      });
+
+    if (error) {
+      this.logger.error(
+        `Error al consultar sucursales: ${error.message}`,
+      );
+
+      throw new InternalServerErrorException(
+        'No se pudieron consultar las sucursales',
+      );
+    }
+
+    return {
+      sucursales: data ?? [],
+    };
+  }
+
 }

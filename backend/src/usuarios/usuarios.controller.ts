@@ -78,4 +78,31 @@ export class UsuariosController {
       dto,
     );
   }
+
+
+  // ============================================================
+  // CONSULTAR SUCURSALES DISPONIBLES PARA FILTROS
+  // ============================================================
+
+  @Permisos('USUARIOS_CONSULTAR')
+  @Get('opciones/sucursales')
+  listarSucursales() {
+    return this.usuariosService.listarSucursalesParaFiltro();
+  }
+
+
+  // ============================================================
+  // CONSULTAR UN USUARIO POR SU ID
+  // ============================================================
+
+  @Permisos('USUARIOS_CONSULTAR')
+  @Get(':id')
+  obtenerUsuario(
+    @Param('id', new ParseUUIDPipe({ version: '4' }))
+    id: string,
+  ) {
+    return this.usuariosService.obtenerUsuario(id);
+  }
+
+
 }

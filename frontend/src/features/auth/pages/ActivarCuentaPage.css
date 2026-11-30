@@ -1,0 +1,449 @@
+
+/* ============================================================
+   CASA LA VICTORIA
+   ACTIVACIÓN DE CUENTA - DISEÑO STITCH
+   ============================================================ */
+
+.clv-activate-layout {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  background: #e9f2e8;
+  color: #25372d;
+  font-family: "Inter", sans-serif;
+}
+
+.clv-activate-layout,
+.clv-activate-layout * {
+  box-sizing: border-box;
+}
+
+/* ============================================================
+   PANEL INSTITUCIONAL
+   ============================================================ */
+
+.clv-activate-institutional {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+
+  min-width: 0;
+  padding: 48px;
+
+  background: #315e48;
+  color: #ffffff;
+}
+
+.clv-activate-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.clv-activate-logo {
+  display: block;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+
+  object-fit: cover;
+  border: 1px solid #3e7258;
+  border-radius: 8px;
+}
+
+.clv-activate-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.clv-activate-brand-text strong {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.clv-activate-brand-text span {
+  color: #b8d2c2;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* MENSAJE CENTRAL */
+
+.clv-activate-institutional-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+
+  width: 100%;
+  max-width: 440px;
+}
+
+.clv-activate-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 6px 12px;
+  border-radius: 999px;
+
+  background: #3e7258;
+  color: #ffffff;
+
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.clv-activate-label .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.clv-activate-institutional-main h1 {
+  margin: 0;
+
+  color: #ffffff;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.5px;
+}
+
+.clv-activate-institutional-main p {
+  margin: 0;
+
+  color: #b8d2c2;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* PIE INSTITUCIONAL */
+
+.clv-activate-institutional-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  padding-top: 24px;
+  border-top: 1px solid #3e7258;
+
+  color: #b8d2c2;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ============================================================
+   PANEL DERECHO
+   ============================================================ */
+
+.clv-activate-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+  padding: 32px;
+  background: #e9f2e8;
+}
+
+.clv-activate-card {
+  width: 100%;
+  max-width: 448px;
+  padding: 32px;
+
+  border: 1px solid #dce6dd;
+  border-radius: 16px;
+  background: #ffffff;
+
+  box-shadow: 0 4px 12px rgba(37, 55, 45, 0.05);
+}
+
+/* ENCABEZADO DEL FORMULARIO */
+
+.clv-activate-form-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.clv-activate-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.clv-activate-card-heading h2,
+.clv-activate-state-heading h2 {
+  margin: 0;
+
+  color: #25372d;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.25px;
+}
+
+.clv-activate-card-heading p,
+.clv-activate-state-heading p {
+  margin: 0;
+
+  color: #64736a;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* FORMULARIO */
+
+.clv-activate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.clv-activate-form
+  .ui-field__icon .material-symbols-outlined {
+  font-size: 20px;
+}
+
+/* REQUISITOS DE CONTRASEÑA */
+
+.clv-activate-requirements {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 12px;
+
+  border: 1px solid #dce6dd;
+  border-radius: 8px;
+  background: #f8fbf8;
+}
+
+.clv-activate-requirements strong {
+  color: #25372d;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.clv-activate-requirements p {
+  margin: 0;
+
+  color: #64736a;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* MENSAJES DE ERROR */
+
+.clv-activate-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  padding: 14px;
+
+  border: 1px solid #f4b5b0;
+  border-radius: 8px;
+  background: #fde8e7;
+
+  color: #7a1810;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.clv-activate-alert .material-symbols-outlined {
+  flex-shrink: 0;
+  font-size: 20px;
+}
+
+/* PIE DE TARJETA */
+
+.clv-activate-card-footer {
+  display: flex;
+  justify-content: center;
+
+  padding-top: 16px;
+  border-top: 1px solid #dce6dd;
+}
+
+.clv-activate-card-footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  color: #315e48;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.clv-activate-card-footer a:hover {
+  text-decoration: underline;
+}
+
+.clv-activate-card-footer
+  .material-symbols-outlined {
+  font-size: 17px;
+}
+
+/* ============================================================
+   PANTALLAS DE ESTADO
+   ============================================================ */
+
+.clv-activate-state {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.clv-activate-state-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 48px;
+  height: 48px;
+
+  border-radius: 50%;
+}
+
+.clv-activate-state-icon
+  .material-symbols-outlined {
+  font-size: 26px;
+}
+
+.clv-activate-state-icon--error {
+  background: #fde8e7;
+  color: #7a1810;
+}
+
+.clv-activate-state-icon--success {
+  background: #dcf3e5;
+  color: #154d2e;
+}
+
+.clv-activate-state-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ENLACES QUE FUNCIONAN COMO BOTONES */
+
+.clv-activate-primary-link,
+.clv-activate-outline-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 16px;
+
+  border-radius: 8px;
+
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  text-align: center;
+}
+
+.clv-activate-primary-link {
+  background: #315e48;
+  border: 1px solid #315e48;
+  color: #ffffff;
+}
+
+.clv-activate-primary-link:hover {
+  background: #264b39;
+  color: #ffffff;
+}
+
+.clv-activate-outline-link {
+  background: #ffffff;
+  border: 1px solid #c5d3c7;
+  color: #315e48;
+}
+
+.clv-activate-outline-link:hover {
+  background: #f4f8f4;
+}
+
+/* ============================================================
+   RESPONSIVO
+   ============================================================ */
+
+@media (max-width: 900px) {
+  .clv-activate-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .clv-activate-institutional {
+    gap: 24px;
+    padding: 28px 24px;
+  }
+
+  .clv-activate-institutional-main {
+    gap: 12px;
+  }
+
+  .clv-activate-institutional-main h1 {
+    font-size: 28px;
+    line-height: 36px;
+  }
+
+  .clv-activate-institutional-main p {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .clv-activate-institutional-footer {
+    padding-top: 16px;
+  }
+
+  .clv-activate-main {
+    padding: 32px 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  .clv-activate-institutional {
+    padding: 24px 20px;
+  }
+
+  .clv-activate-brand-text strong {
+    font-size: 16px;
+  }
+
+  .clv-activate-institutional-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .clv-activate-main {
+    align-items: flex-start;
+    padding: 20px 16px;
+  }
+
+  .clv-activate-card {
+    padding: 24px 20px;
+  }
+
+  .clv-activate-card-heading h2,
+  .clv-activate-state-heading h2 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+}
