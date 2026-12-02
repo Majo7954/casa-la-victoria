@@ -1,0 +1,452 @@
+
+/* ============================================================
+   CASA LA VICTORIA
+   LAYOUT ADMINISTRATIVO COMPARTIDO
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. ESTRUCTURA PRINCIPAL
+   ------------------------------------------------------------ */
+
+.clv-app-layout {
+  --clv-primary: #315e48;
+  --clv-primary-hover: #264b39;
+  --clv-background: #e9f2e8;
+  --clv-surface: #ffffff;
+  --clv-text: #25372d;
+  --clv-muted: #64736a;
+  --clv-border: #dce6dd;
+
+  display: flex;
+  min-height: 100vh;
+  background: var(--clv-background);
+  color: var(--clv-text);
+  font-family: Inter, sans-serif;
+}
+
+.clv-app-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.clv-app-content {
+  flex: 1;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 28px 32px;
+}
+
+/* ------------------------------------------------------------
+   2. SIDEBAR
+   ------------------------------------------------------------ */
+
+.clv-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: 0 0 256px;
+  flex-direction: column;
+  width: 256px;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--clv-primary);
+  color: #ffffff;
+}
+
+.clv-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 16px 12px;
+  padding: 0 8px 20px;
+  border-bottom: 1px solid #3e7258;
+}
+
+.clv-sidebar-logo {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.clv-sidebar-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.clv-sidebar-brand-text strong {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 700;
+}
+
+.clv-sidebar-brand-text span {
+  color: #b8d2c2;
+  font-size: 12px;
+}
+
+.clv-sidebar-nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  padding: 12px 16px 24px;
+}
+
+.clv-sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.clv-sidebar-section-title {
+  margin: 0 12px 4px;
+  color: #b8d2c2;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.clv-sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.clv-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 43px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #f1f7f2;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.clv-sidebar-link > span:nth-child(2) {
+  flex: 1;
+}
+
+.clv-sidebar-link .material-symbols-outlined {
+  font-size: 21px;
+}
+
+.clv-sidebar-link:not(
+  .clv-sidebar-link--disabled
+):hover {
+  background: #29503d;
+}
+
+.clv-sidebar-link--active {
+  background: #3e7258;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.clv-sidebar-link--disabled {
+  color: #b8d2c2;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.clv-sidebar-link--disabled
+  .material-symbols-outlined:last-child {
+  font-size: 15px;
+}
+
+.clv-sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  border-top: 1px solid #3e7258;
+  color: #d8ebd9;
+  font-size: 12px;
+}
+
+.clv-sidebar-footer .material-symbols-outlined {
+  font-size: 19px;
+}
+
+/* ------------------------------------------------------------
+   3. TOPBAR
+   ------------------------------------------------------------ */
+
+.clv-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 84px;
+  padding: 16px 32px;
+  border-bottom: 1px solid var(--clv-border);
+  background: var(--clv-surface);
+}
+
+.clv-topbar-heading h1 {
+  margin: 0;
+  color: var(--clv-text);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 700;
+}
+
+.clv-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.clv-topbar-branch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 230px;
+  color: var(--clv-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.clv-topbar-branch .material-symbols-outlined {
+  flex-shrink: 0;
+  font-size: 20px;
+}
+
+.clv-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.clv-topbar-user-avatar {
+  display: grid;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9f2e8;
+  color: var(--clv-primary);
+}
+
+.clv-topbar-user-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clv-topbar-user-details strong {
+  color: var(--clv-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.clv-topbar-user-details span {
+  color: var(--clv-muted);
+  font-size: 11px;
+}
+
+.clv-topbar-logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--clv-border);
+  border-radius: 8px;
+  background: white;
+  color: var(--clv-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clv-topbar-logout:hover:not(:disabled) {
+  background: #f4f8f4;
+}
+
+.clv-topbar-logout:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.clv-topbar-logout .material-symbols-outlined {
+  font-size: 19px;
+}
+
+/* ------------------------------------------------------------
+   4. DASHBOARD SIN DATOS FICTICIOS
+   ------------------------------------------------------------ */
+
+.clv-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.clv-dashboard-intro h2 {
+  margin: 0 0 8px;
+  color: var(--clv-text);
+  font-size: 25px;
+  line-height: 34px;
+  font-weight: 700;
+}
+
+.clv-dashboard-intro p {
+  margin: 0;
+  color: var(--clv-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.clv-dashboard-panel {
+  padding: 28px;
+  border: 1px solid var(--clv-border);
+  border-radius: 12px;
+  background: var(--clv-surface);
+}
+
+.clv-dashboard-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.clv-dashboard-panel-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e9f2e8;
+  color: var(--clv-primary);
+}
+
+.clv-dashboard-panel-icon .material-symbols-outlined {
+  font-size: 24px;
+}
+
+.clv-dashboard-panel h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.clv-dashboard-panel p {
+  margin: 0;
+  max-width: 680px;
+  color: var(--clv-muted);
+  font-size: 14px;
+  line-height: 23px;
+}
+
+/* ------------------------------------------------------------
+   5. ERRORES
+   ------------------------------------------------------------ */
+
+.clv-layout-error {
+  margin: 16px 32px 0;
+  padding: 14px 18px;
+  border: 1px solid #f2c4bf;
+  border-radius: 8px;
+  background: #fde8e7;
+  color: #7a1810;
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------
+   6. DISEÑO RESPONSIVO
+   ------------------------------------------------------------ */
+
+@media (max-width: 1100px) {
+  .clv-topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .clv-topbar-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .clv-app-layout {
+    flex-direction: column;
+  }
+
+  .clv-sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    flex-basis: auto;
+  }
+
+  .clv-sidebar-brand {
+    margin-bottom: 0;
+  }
+
+  .clv-sidebar-nav {
+    gap: 14px;
+    padding-top: 8px;
+  }
+
+  .clv-sidebar-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .clv-sidebar-link {
+    min-height: 38px;
+  }
+
+  .clv-sidebar-footer {
+    padding: 12px 20px;
+  }
+
+  .clv-topbar {
+    padding: 20px;
+  }
+
+  .clv-topbar-heading h1 {
+    font-size: 20px;
+  }
+
+  .clv-topbar-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .clv-app-content {
+    padding: 20px;
+  }
+
+  .clv-dashboard-panel {
+    padding: 20px;
+  }
+
+  .clv-layout-error {
+    margin: 16px 20px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clv-sidebar-link {
+    transition: none;
+  }
+}
