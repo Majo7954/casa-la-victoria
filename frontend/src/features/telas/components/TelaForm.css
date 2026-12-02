@@ -1,0 +1,22 @@
+.clv-tf,.clv-tf-fields { display:flex; flex-direction:column; gap:var(--space-5); min-width:0; }
+.clv-tf-grid,.clv-tf-dates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-4); }
+.clv-tf-type { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--space-3); align-items:start; }
+.clv-tf-type > button { margin-top:24px; }
+.clv-tf-price { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); flex-wrap:wrap; }
+.clv-tf-price > div { display:flex; flex-direction:column; gap:var(--space-1); }
+.clv-tf-price strong { font-size:var(--font-size-xl); color:var(--color-primary); }
+.clv-tf-price small,.clv-tf-branches p,.clv-tf-branches small,.clv-tf-dates dt { color:var(--color-text-secondary); font-size:var(--font-size-sm); }
+.clv-tf-branches { border:0; padding:0; margin:0; min-width:0; display:flex; flex-direction:column; gap:var(--space-2); }
+.clv-tf-branches legend { font-weight:600; padding:0; }
+.clv-tf-branches p { margin:0; }
+.clv-tf-branch-list { border:1px solid var(--color-outline-variant); border-radius:var(--radius-default); max-height:240px; overflow:auto; }
+.clv-tf-branch-list > p { padding:var(--space-3); }
+.clv-tf-branch { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-3); font-size:var(--font-size-sm); }
+.clv-tf-branch + .clv-tf-branch { border-top:1px solid var(--color-outline-variant); }
+.clv-tf-branch input { accent-color:var(--color-primary); width:18px; height:18px; flex-shrink:0; }
+.clv-tf-branch span { overflow-wrap:anywhere; }
+.clv-tf-dates { background:var(--color-surface-low); padding:var(--space-4); border-radius:var(--radius-default); margin:0; }
+.clv-tf-dates dd { margin:var(--space-1) 0 0; font-size:var(--font-size-sm); }
+.clv-tf-actions { display:flex; justify-content:flex-end; align-items:center; gap:var(--space-3); flex-wrap:wrap; }
+.clv-tf-actions > a { color:var(--color-primary); text-decoration:none; padding:var(--space-3) var(--space-4); border:1px solid var(--color-outline); border-radius:var(--radius-default); font-size:var(--font-size-sm); font-weight:500; background:var(--color-surface); }
+@media(max-width:640px) { .clv-tf-grid,.clv-tf-dates,.clv-tf-type { grid-template-columns:1fr; } .clv-tf-type > button { margin-top:0; justify-self:start; } }

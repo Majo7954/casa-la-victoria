@@ -1,0 +1,4 @@
+.ui-confirm { display:flex; align-items:flex-start; gap:16px; color:var(--color-text); }
+.ui-confirm-icon { display:grid; place-items:center; flex-shrink:0; width:44px; height:44px; border-radius:50%; background:var(--color-success-container); color:var(--color-success); }
+.ui-confirm--danger .ui-confirm-icon { background:var(--color-warning-container); color:var(--color-warning); }
+.ui-confirm p:last-child { margin-bottom:0; }
