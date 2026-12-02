@@ -27,6 +27,15 @@ import { RecuperarContrasenaPage } from './features/auth/pages/RecuperarContrase
 
 import { RestablecerContrasenaPage } from './features/auth/pages/RestablecerContrasenaPage';
 
+import { SucursalesPage } from './features/sucursales/pages/SucursalesPage';
+import { RegistroSucursalPage } from './features/sucursales/pages/RegistroSucursalPage';
+import { EditarSucursalPage } from './features/sucursales/pages/EditarSucursalPage';
+import { MiSucursalPage } from './features/sucursales/pages/MiSucursalPage';
+
+import { TelasPage } from './features/telas/pages/TelasPage';
+import { RegistroTelaPage } from './features/telas/pages/RegistroTelaPage';
+import { EditarTelaPage } from './features/telas/pages/EditarTelaPage';
+
 // ============================================================
 // 1. RUTA INICIAL
 // ============================================================
@@ -176,6 +185,16 @@ export default function App() {
               </RutaSoloAdministrador>
             }
           />
+          {/* GESTIÓN DE SUCURSALES */}
+          <Route path="sucursales" element={<RutaSoloAdministrador><SucursalesPage /></RutaSoloAdministrador>} />
+          <Route path="sucursales/nuevo" element={<RutaSoloAdministrador><RegistroSucursalPage /></RutaSoloAdministrador>} />
+          <Route path="sucursales/:id/editar" element={<RutaSoloAdministrador><EditarSucursalPage /></RutaSoloAdministrador>} />
+          <Route path="mi-sucursal" element={<MiSucursalPage />} />
+
+          {/* GESTIÓN Y CONSULTA DE TELAS */}
+          <Route path="telas" element={<TelasPage />} />
+          <Route path="telas/nuevo" element={<RutaSoloAdministrador><RegistroTelaPage /></RutaSoloAdministrador>} />
+          <Route path="telas/:id/editar" element={<RutaSoloAdministrador><EditarTelaPage /></RutaSoloAdministrador>} />
         </Route>
       </Route>
 

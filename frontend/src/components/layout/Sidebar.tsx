@@ -62,6 +62,7 @@ const MENU_ADMINISTRADOR: SeccionMenu[] = [
       {
         etiqueta: 'Catálogo de telas',
         icono: 'texture',
+        ruta: '/app/telas',
       },
       {
         etiqueta: 'Proveedores',
@@ -70,6 +71,7 @@ const MENU_ADMINISTRADOR: SeccionMenu[] = [
       {
         etiqueta: 'Sucursales',
         icono: 'apartment',
+        ruta: '/app/sucursales',
       },
       {
         etiqueta: 'Usuarios',
@@ -120,8 +122,14 @@ const MENU_ENCARGADO: SeccionMenu[] = [
     titulo: 'Consulta',
     opciones: [
       {
+        etiqueta: 'Mi sucursal',
+        icono: 'apartment',
+        ruta: '/app/mi-sucursal',
+      },
+      {
         etiqueta: 'Telas',
         icono: 'texture',
+        ruta: '/app/telas',
       },
       {
         etiqueta: 'Proveedores',
@@ -158,8 +166,14 @@ const MENU_VENDEDOR: SeccionMenu[] = [
     titulo: 'Consulta',
     opciones: [
       {
+        etiqueta: 'Mi sucursal',
+        icono: 'apartment',
+        ruta: '/app/mi-sucursal',
+      },
+      {
         etiqueta: 'Catálogo de telas',
         icono: 'texture',
+        ruta: '/app/telas',
       },
       {
         etiqueta: 'Existencias',
@@ -248,7 +262,7 @@ export function Sidebar({
                     <NavLink
                       key={opcion.etiqueta}
                       to={opcion.ruta}
-                      end
+                      end={opcion.ruta === "/app"}
                       className={({ isActive }) =>
                         [
                           'clv-sidebar-link',

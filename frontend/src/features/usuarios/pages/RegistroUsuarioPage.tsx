@@ -78,7 +78,7 @@ export function RegistroUsuarioPage() {
   const [sucursales, setSucursales] =
     useState<SucursalOpcion[]>([]);
 
-  const [cargandoSucursales, setCargandoSucursales] =
+  const [cargaSucursalesPendiente, setCargandoSucursales] =
     useState(true);
 
   // ESTADOS DE LA INTERFAZ
@@ -92,13 +92,15 @@ export function RegistroUsuarioPage() {
   const esAdministrador =
     usuario?.rol.codigo === 'ADMINISTRADOR';
 
+  const cargandoSucursales =
+    Boolean(accessToken && esAdministrador) && cargaSucursalesPendiente;
+
   // ==========================================================
   // CONSULTAR SUCURSALES
   // ==========================================================
 
   useEffect(() => {
     if (!accessToken || !esAdministrador) {
-      setCargandoSucursales(false);
       return;
     }
 
@@ -566,6 +568,7 @@ export function RegistroUsuarioPage() {
                       required
                       disabled={
                         guardando ||
+                        !accessToken ||
                         cargandoSucursales ||
                         !rol ||
                         (

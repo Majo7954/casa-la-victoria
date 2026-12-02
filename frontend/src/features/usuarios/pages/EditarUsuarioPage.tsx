@@ -133,8 +133,6 @@ export function EditarUsuarioPage() {
 
   useEffect(() => {
     if (!id || !accessToken) {
-      setCargando(false);
-      setErrorCarga('No se pudo identificar al usuario.');
       return;
     }
 
@@ -522,7 +520,7 @@ export function EditarUsuarioPage() {
   // ESTADOS DE CARGA
   // ==========================================================
 
-  if (cargando) {
+  if (cargando && id && accessToken) {
     return (
       <div className="clv-edit-loading" role="status">
         <Icono nombre="progress_activity" />
@@ -531,11 +529,15 @@ export function EditarUsuarioPage() {
     );
   }
 
-  if (errorCarga || !usuario || !formulario) {
+  if (!id || !accessToken || errorCarga || !usuario || !formulario) {
     return (
       <section className="clv-edit-card clv-edit-error-page">
         <h2>No se pudo abrir la edición</h2>
-        <p>{errorCarga || 'Usuario no disponible.'}</p>
+        <p>
+          {!id || !accessToken
+            ? 'No se pudo identificar al usuario.'
+            : errorCarga || 'Usuario no disponible.'}
+        </p>
 
         <Link to="/app/usuarios">
           Volver al listado
