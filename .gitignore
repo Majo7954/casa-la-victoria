@@ -43,3 +43,7 @@ desktop.ini
 
 # Archivos locales
 *.local
+
+# Configuraciones locales de asistentes de IA
+.agents/
+.claude/
