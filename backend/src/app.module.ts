@@ -4,40 +4,33 @@ import { ConfigModule } from '@nestjs/config';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-
 import { SupabaseModule } from './supabase/supabase.module';
-
 import { AuthModule } from './auth/auth.module';
 import { AuthGuard } from './auth/guards/auth.guard';
 import { PermissionsGuard } from './auth/guards/permissions.guard';
 
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { SucursalesModule } from './sucursales/sucursales.module';
+import { TelasModule } from './telas/telas.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-
     SupabaseModule,
     AuthModule,
     UsuariosModule,
     SucursalesModule,
+    TelasModule,
   ],
-
-  controllers: [
-    AppController,
-  ],
-
+  controllers: [AppController],
   providers: [
     AppService,
-
     {
       provide: APP_GUARD,
       useClass: AuthGuard,
     },
-
     {
       provide: APP_GUARD,
       useClass: PermissionsGuard,

@@ -602,7 +602,8 @@ export class UsuariosService {
           id_usuario,
           activo,
           fecha_activacion,
-          id_rol
+          id_rol,
+          id_sucursal
         `)
         .eq('id_usuario', idUsuario)
         .maybeSingle();
@@ -636,7 +637,35 @@ export class UsuariosService {
       );
     }
 
-    // 4. Actualizar el estado del usuario.
+    // 4. Verificar la sucursal antes de reactivar la cuenta.
+    if (dto.activo) {
+      if (usuarioActual.id_sucursal == null) {
+        throw new ConflictException(
+          'El usuario debe tener una sucursal activa asignada',
+        );
+      }
+
+      const { data: sucursal, error: errorSucursal } =
+        await supabase
+          .from('sucursales')
+          .select('id_sucursal, activo')
+          .eq('id_sucursal', usuarioActual.id_sucursal)
+          .maybeSingle();
+
+      if (errorSucursal) {
+        throw new InternalServerErrorException(
+          'No se pudo verificar la sucursal',
+        );
+      }
+
+      if (!sucursal || !sucursal.activo) {
+        throw new ConflictException(
+          'No se puede reactivar al usuario porque su sucursal está inactiva o no está disponible. Asígnelo a una sucursal activa o reactive primero la sucursal.',
+        );
+      }
+    }
+
+    // 5. Actualizar el estado del usuario.
     // La protección del último administrador
     // se refuerza mediante un trigger en PostgreSQL.
     const { data: actualizado, error: errorActualizar } =
@@ -665,6 +694,19 @@ export class UsuariosService {
         .maybeSingle();
 
     if (errorActualizar) {
+      // La sucursal pudo desactivarse después de la consulta previa.
+      if (
+        dto.activo &&
+        errorActualizar.code === '23514' &&
+        errorActualizar.message.includes(
+          'No se puede asignar o habilitar un usuario en una sucursal inactiva o inexistente',
+        )
+      ) {
+        throw new ConflictException(
+          'No se puede reactivar al usuario porque su sucursal está inactiva o no está disponible. Asígnelo a una sucursal activa o reactive primero la sucursal.',
+        );
+      }
+
       const esUltimoAdministrador =
         errorActualizar.message.includes(
           'No se puede desactivar o cambiar el rol del último administrador activo',
@@ -685,14 +727,14 @@ export class UsuariosService {
       );
     }
 
-    // 5. Detectar cambios concurrentes.
+    // 6. Detectar cambios concurrentes.
     if (!actualizado) {
       throw new ConflictException(
         'El estado del usuario cambió durante la operación. Intente nuevamente.',
       );
     }
 
-    // 6. Devolver el estado actualizado.
+    // 7. Devolver el estado actualizado.
     return {
       mensaje: dto.activo
         ? 'Usuario reactivado correctamente'

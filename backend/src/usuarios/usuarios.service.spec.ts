@@ -196,13 +196,62 @@ describe('UsuariosService - pruebas unitarias', () => {
     });
 
     it('reactiva una cuenta inactiva y devuelve ACTIVO', async () => {
-      prepararPerfil({ id_usuario: ID_USUARIO, activo: false, fecha_activacion: fechaActivacion, id_rol: 3 });
+      prepararPerfil({ id_usuario: ID_USUARIO, activo: false, fecha_activacion: fechaActivacion, id_rol: 3, id_sucursal: 2 });
+      const sucursal = consultaSimulada({ data: { id_sucursal: 2, activo: true }, error: null });
+      supabase.from.mockReturnValueOnce(sucursal);
       supabase.from.mockReturnValueOnce(consultaSimulada({
         data: { id_usuario: ID_USUARIO, activo: true, fecha_activacion: fechaActivacion },
         error: null,
       }));
       const resultado = await servicio.cambiarEstadoUsuario(ID_USUARIO, { activo: true });
       expect(resultado.usuario.estado).toBe('ACTIVO');
+      expect(supabase.from).toHaveBeenNthCalledWith(2, 'sucursales');
+      expect(sucursal.eq).toHaveBeenCalledWith('id_sucursal', 2);
+    });
+
+    it('impide reactivar un usuario sin sucursal asignada', async () => {
+      prepararPerfil({ id_usuario: ID_USUARIO, activo: false, fecha_activacion: fechaActivacion, id_rol: 3, id_sucursal: null });
+      await expect(servicio.cambiarEstadoUsuario(ID_USUARIO, { activo: true }))
+        .rejects.toThrow(ConflictException);
+      expect(supabase.from).toHaveBeenCalledTimes(1);
+    });
+
+    it('impide reactivar un usuario de una sucursal inactiva', async () => {
+      prepararPerfil({ id_usuario: ID_USUARIO, activo: false, fecha_activacion: fechaActivacion, id_rol: 3, id_sucursal: 2 });
+      const sucursal = consultaSimulada({ data: { id_sucursal: 2, activo: false }, error: null });
+      supabase.from.mockReturnValueOnce(sucursal);
+      await expect(servicio.cambiarEstadoUsuario(ID_USUARIO, { activo: true }))
+        .rejects.toThrow(ConflictException);
+      expect(supabase.from).toHaveBeenCalledTimes(2);
+      expect(sucursal.eq).toHaveBeenCalledWith('id_sucursal', 2);
+      expect(sucursal.update).not.toHaveBeenCalled();
+    });
+
+    it('impide reactivar si la sucursal no existe', async () => {
+      prepararPerfil({ id_usuario: ID_USUARIO, activo: false, fecha_activacion: fechaActivacion, id_rol: 3, id_sucursal: 2 });
+      supabase.from.mockReturnValueOnce(consultaSimulada({ data: null, error: null }));
+      await expect(servicio.cambiarEstadoUsuario(ID_USUARIO, { activo: true }))
+        .rejects.toThrow(ConflictException);
+      expect(supabase.from).toHaveBeenCalledTimes(2);
+    });
+
+    it('controla errores al consultar la sucursal antes de reactivar', async () => {
+      prepararPerfil({ id_usuario: ID_USUARIO, activo: false, fecha_activacion: fechaActivacion, id_rol: 3, id_sucursal: 2 });
+      supabase.from.mockReturnValueOnce(consultaSimulada({ data: null, error: { message: 'Error DB' } }));
+      await expect(servicio.cambiarEstadoUsuario(ID_USUARIO, { activo: true }))
+        .rejects.toThrow(InternalServerErrorException);
+      expect(supabase.from).toHaveBeenCalledTimes(2);
+    });
+
+    it('traduce el rechazo del trigger si la sucursal deja de estar activa', async () => {
+      prepararPerfil({ id_usuario: ID_USUARIO, activo: false, fecha_activacion: fechaActivacion, id_rol: 3, id_sucursal: 2 });
+      supabase.from.mockReturnValueOnce(consultaSimulada({ data: { id_sucursal: 2, activo: true }, error: null }));
+      supabase.from.mockReturnValueOnce(consultaSimulada({ data: null, error: {
+        code: '23514', message: 'No se puede asignar o habilitar un usuario en una sucursal inactiva o inexistente.',
+      } }));
+      await expect(servicio.cambiarEstadoUsuario(ID_USUARIO, { activo: true }))
+        .rejects.toThrow(ConflictException);
+      expect(supabase.from).toHaveBeenCalledTimes(3);
     });
 
     it('rechaza un cambio concurrente cuando no se actualiza ninguna fila', async () => {
