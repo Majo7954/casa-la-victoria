@@ -1,0 +1,8 @@
+.ui-modal { width:min(480px, calc(100% - 32px)); max-height:calc(100dvh - 32px); padding:0; border:1px solid var(--color-outline-variant); border-radius:var(--radius-xl); background:var(--color-surface); color:var(--color-text); box-shadow:var(--shadow-modal); overflow:auto; }
+.ui-modal::backdrop { background:rgba(37,55,45,.55); }
+.ui-modal-header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:20px 24px; border-bottom:1px solid var(--color-outline-variant); }
+.ui-modal-header h2 { margin:0; font-size:var(--font-size-lg); }
+.ui-modal-close { border:0; background:transparent; color:var(--color-text-secondary); padding:6px; border-radius:var(--radius-default); }
+.ui-modal-close:hover:not(:disabled) { background:var(--color-surface-container); }
+.ui-modal-body { padding:24px; }
+.ui-modal-footer { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:12px; padding:16px 24px; border-top:1px solid var(--color-outline-variant); background:var(--color-surface-low); }
