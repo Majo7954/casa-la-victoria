@@ -1,3 +1,5 @@
+import type { UsuarioConsulta } from '../../auth/alcance-consulta';
+
 export interface TipoTela {
   id_tipo_tela: number;
   nombre: string;
@@ -28,15 +30,19 @@ export interface TelaFila extends Omit<Tela, 'sucursales'> {
   asociaciones: { id_sucursal: number; sucursal: SucursalAsociada }[];
 }
 
-export interface UsuarioConsultaTelas {
-  id_rol: number;
-  id_sucursal: number;
-}
+export type UsuarioConsultaTelas = UsuarioConsulta;
 
 export interface AlcanceTelas {
   idSucursal?: number;
   activo?: boolean;
   idTipoTela?: number;
+}
+
+export interface ConsultaTelasPaginada extends AlcanceTelas {
+  pagina: number;
+  limite: number;
+  busqueda?: string;
+  idSucursalFiltro?: number;
 }
 
 export interface ResultadoTelas {

@@ -8,6 +8,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
+import { determinarSucursalAutorizada } from '../auth/alcance-consulta';
+
 import { SucursalesRepository } from './sucursales.repository';
 
 import { CrearSucursalDto } from './dto/crear-sucursal.dto';
@@ -35,35 +37,10 @@ export class SucursalesService {
   // 1. DETERMINAR EL ALCANCE DE CONSULTA
   // ============================================================
 
-  private async esAdministrador(
-    usuario: UsuarioConsultaSucursales,
-  ): Promise<boolean> {
-    const { data, error } =
-      await this.repository.obtenerCodigoRol(
-        usuario.id_rol,
-      );
-
-    if (error) {
-      this.logger.error(
-        `Error al consultar el rol: ${error.message}`,
-      );
-
-      throw new InternalServerErrorException(
-        'No se pudo verificar el alcance de consulta',
-      );
-    }
-
-    if (
-      !data ||
-      !['ADMINISTRADOR', 'ENCARGADO', 'VENDEDOR']
-        .includes(data.codigo)
-    ) {
-      throw new ForbiddenException(
-        'El rol del usuario no está autorizado',
-      );
-    }
-
-    return data.codigo === 'ADMINISTRADOR';
+  private sucursalAutorizada(usuario: UsuarioConsultaSucursales): number | undefined {
+    return determinarSucursalAutorizada(
+      usuario, 'SUCURSALES_CONSULTAR', 'SUCURSALES_CONSULTAR_TODAS',
+    );
   }
 
   // ============================================================
@@ -153,14 +130,11 @@ export class SucursalesService {
     filtros: ConsultarSucursalesDto,
     usuario: UsuarioConsultaSucursales,
   ): Promise<ResultadoSucursales> {
-    const administrador =
-      await this.esAdministrador(usuario);
+    const idSucursalAutorizada = this.sucursalAutorizada(usuario);
 
     const { data, error } =
       await this.repository.listar({
-        idSucursal: administrador
-          ? undefined
-          : usuario.id_sucursal,
+        idSucursal: idSucursalAutorizada,
 
         activo:
           filtros.estado === 'ACTIVA'
@@ -224,12 +198,11 @@ export class SucursalesService {
     idSucursal: number,
     usuario: UsuarioConsultaSucursales,
   ) {
-    const administrador =
-      await this.esAdministrador(usuario);
+    const idSucursalAutorizada = this.sucursalAutorizada(usuario);
 
     if (
-      !administrador &&
-      usuario.id_sucursal !== idSucursal
+      idSucursalAutorizada !== undefined &&
+      idSucursalAutorizada !== idSucursal
     ) {
       throw new ForbiddenException(
         'No tiene autorización para consultar esta sucursal',

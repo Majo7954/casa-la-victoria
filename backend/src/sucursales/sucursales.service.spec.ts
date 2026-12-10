@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
 import { SucursalesService } from './sucursales.service';
 import type { SucursalesRepository } from './sucursales.repository';
@@ -14,17 +15,17 @@ describe('SucursalesService - pruebas unitarias', () => {
   };
   const paz: Sucursal = { ...matriz, id_sucursal: 2, nombre: 'Sucursal La Paz', direccion: 'Av. Arce', es_matriz: false };
   const cruz: Sucursal = { ...paz, id_sucursal: 3, nombre: 'Sucursal Santa Cruz', direccion: 'Av. Banzer', activo: false };
-  const admin = { id_rol: 1, id_sucursal: 1 };
+  const admin = { id_sucursal: 1, permisos: ['SUCURSALES_CONSULTAR', 'SUCURSALES_CONSULTAR_TODAS'] };
+  const empleado = { id_sucursal: 2, permisos: ['SUCURSALES_CONSULTAR'] };
   const datos = { nombre: paz.nombre, direccion: paz.direccion };
   const filtros = (cambios: Partial<ConsultarSucursalesDto> = {}): ConsultarSucursalesDto => ({ pagina: 1, limite: 10, ...cambios });
   const ok = <T>(data: T) => ({ data, error: null });
   const fallo = (code: string, message: string) => ({ data: null, error: { code, message, details: '', hint: '' } });
-  let repo: Record<'obtenerCodigoRol' | 'listar' | 'obtenerPorId' | 'crear' | 'actualizar' | 'cambiarEstado', jest.Mock>;
+  let repo: Record<'listar' | 'obtenerPorId' | 'crear' | 'actualizar' | 'cambiarEstado', jest.Mock>;
   let servicio: SucursalesService;
 
   beforeEach(() => {
     repo = {
-      obtenerCodigoRol: jest.fn().mockResolvedValue(ok({ codigo: 'ADMINISTRADOR' })),
       listar: jest.fn().mockResolvedValue(ok([matriz, paz, cruz])),
       obtenerPorId: jest.fn().mockResolvedValue(ok(paz)),
       crear: jest.fn().mockResolvedValue(ok(paz)),
@@ -36,16 +37,14 @@ describe('SucursalesService - pruebas unitarias', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  describe('Consulta y alcance por rol', () => {
+  describe('Consulta y alcance por permisos', () => {
     it('PU-S01: administrador consulta todas las sucursales', async () => {
       expect(await servicio.listarSucursales(filtros(), admin)).toEqual({ sucursales: [matriz, paz, cruz], paginacion: { pagina: 1, limite: 10, total: 3, totalPaginas: 1 } });
-      expect(repo.obtenerCodigoRol).toHaveBeenCalledWith(admin.id_rol);
       expect(repo.listar).toHaveBeenCalledWith({ idSucursal: undefined, activo: undefined });
     });
-    it.each([['PU-S02', 'ENCARGADO', 2], ['PU-S03', 'VENDEDOR', 3]] as const)('%s: %s limita consulta a su sucursal', async (_codigo, rol, idRol) => {
-      repo.obtenerCodigoRol.mockResolvedValue(ok({ codigo: rol }));
+    it.each([['PU-S02', 'ENCARGADO'], ['PU-S03', 'VENDEDOR']] as const)('%s: %s limita consulta a su sucursal', async (_codigo, _rol) => {
       repo.listar.mockResolvedValue(ok([paz]));
-      expect((await servicio.listarSucursales(filtros(), { id_rol: idRol, id_sucursal: 2 })).sucursales).toEqual([paz]);
+      expect((await servicio.listarSucursales(filtros(), empleado)).sucursales).toEqual([paz]);
       expect(repo.listar).toHaveBeenCalledWith({ idSucursal: 2, activo: undefined });
     });
     it('PU-S04: búsqueda por nombre normalizado', async () => {
@@ -71,8 +70,7 @@ describe('SucursalesService - pruebas unitarias', () => {
       await expect(servicio.obtenerSucursal(99, admin)).rejects.toMatchObject({ status: 404, message: 'La sucursal no existe' });
     });
     it('PU-S10: rechaza otra sucursal antes de consultar el registro', async () => {
-      repo.obtenerCodigoRol.mockResolvedValue(ok({ codigo: 'VENDEDOR' }));
-      await expect(servicio.obtenerSucursal(1, { id_rol: 3, id_sucursal: 2 })).rejects.toMatchObject({ status: 403 });
+      await expect(servicio.obtenerSucursal(1, empleado)).rejects.toMatchObject({ status: 403 });
       expect(repo.obtenerPorId).not.toHaveBeenCalled();
     });
     it('PU-S25: filtro de inactivas', async () => {
@@ -87,24 +85,20 @@ describe('SucursalesService - pruebas unitarias', () => {
       repo.listar.mockResolvedValue(ok(null));
       expect(await servicio.listarSucursales({} as ConsultarSucursalesDto, admin)).toEqual({ sucursales: [], paginacion: { pagina: 1, limite: 10, total: 0, totalPaginas: 0 } });
     });
-    it('PU-S28: rol inexistente', async () => {
-      repo.obtenerCodigoRol.mockResolvedValue(ok(null));
-      await expect(servicio.listarSucursales(filtros(), admin)).rejects.toMatchObject({ status: 403 });
+    it('PU-S28: permisos ausentes', async () => {
+      await expect(servicio.listarSucursales(filtros(), { id_sucursal: 1 })).rejects.toMatchObject({ status: 403 });
       expect(repo.listar).not.toHaveBeenCalled();
     });
-    it('PU-S29: código de rol desconocido', async () => {
-      repo.obtenerCodigoRol.mockResolvedValue(ok({ codigo: 'OTRO' }));
-      await expect(servicio.listarSucursales(filtros(), admin)).rejects.toMatchObject({ status: 403 });
+    it('PU-S29: permiso ajeno al módulo', async () => {
+      await expect(servicio.listarSucursales(filtros(), { ...admin, permisos: ['TELAS_CONSULTAR'] })).rejects.toMatchObject({ status: 403 });
       expect(repo.listar).not.toHaveBeenCalled();
     });
-    it('PU-S30: error al recuperar rol', async () => {
-      repo.obtenerCodigoRol.mockResolvedValue(fallo('XX000', 'Error simulado'));
-      await expect(servicio.listarSucursales(filtros(), admin)).rejects.toMatchObject({ status: 500, message: 'No se pudo verificar el alcance de consulta' });
+    it('PU-S30: sucursal inválida sin alcance global', async () => {
+      await expect(servicio.listarSucursales(filtros(), { ...empleado, id_sucursal: -1 })).rejects.toMatchObject({ status: 403 });
       expect(repo.listar).not.toHaveBeenCalled();
     });
     it('PU-S31: encargado consulta su propia sucursal', async () => {
-      repo.obtenerCodigoRol.mockResolvedValue(ok({ codigo: 'ENCARGADO' }));
-      expect(await servicio.obtenerSucursal(2, { id_rol: 2, id_sucursal: 2 })).toEqual({ sucursal: paz });
+      expect(await servicio.obtenerSucursal(2, empleado)).toEqual({ sucursal: paz });
     });
     it('PU-S32: error al listar sucursales', async () => {
       repo.listar.mockResolvedValue(fallo('XX000', 'Error simulado'));
@@ -228,5 +222,48 @@ describe('SucursalesService - pruebas unitarias', () => {
       repo.obtenerPorId.mockResolvedValue(fallo('XX000', 'Error simulado'));
       await expect(servicio.validarSucursalActiva(2)).rejects.toMatchObject({ status: 500, message: 'No se pudo consultar la sucursal' });
     });
+  });
+});
+
+describe('SucursalesService - alcance de consulta', () => {
+  const filtros = { pagina: 1, limite: 10 };
+  const sucursal = { id_sucursal: 2, nombre: 'Sucursal', direccion: 'Calle', activo: true };
+  const usuario = { id_sucursal: 2, permisos: ['SUCURSALES_CONSULTAR'] };
+  const global = { ...usuario, permisos: [...usuario.permisos, 'SUCURSALES_CONSULTAR_TODAS'] };
+  let repo: { listar: jest.Mock; obtenerPorId: jest.Mock };
+  let service: SucursalesService;
+  beforeEach(() => {
+    repo = { listar: jest.fn().mockResolvedValue({ data: [sucursal], error: null }), obtenerPorId: jest.fn().mockResolvedValue({ data: sucursal, error: null }) };
+    service = new SucursalesService(repo as unknown as SucursalesRepository);
+  });
+  it('limita el listado a la sucursal asignada', async () => {
+    await service.listarSucursales(filtros, usuario);
+    expect(repo.listar).toHaveBeenCalledWith({ idSucursal: 2, activo: undefined });
+  });
+  it('permite el listado global con permiso específico', async () => {
+    await service.listarSucursales(filtros, global);
+    expect(repo.listar).toHaveBeenCalledWith({ idSucursal: undefined, activo: undefined });
+  });
+  it('rechaza el listado sin permiso base', async () => {
+    await expect(service.listarSucursales(filtros, { ...usuario, permisos: ['SUCURSALES_CONSULTAR_TODAS'] })).rejects.toThrow(ForbiddenException);
+    expect(repo.listar).not.toHaveBeenCalled();
+  });
+  it('rechaza permisos ausentes', async () => {
+    await expect(service.listarSucursales(filtros, { id_sucursal: 2 })).rejects.toThrow(ForbiddenException);
+  });
+  it('rechaza una sucursal asignada inválida', async () => {
+    await expect(service.listarSucursales(filtros, { ...usuario, id_sucursal: 0 })).rejects.toThrow(ForbiddenException);
+  });
+  it('impide consultar otra sucursal por id', async () => {
+    await expect(service.obtenerSucursal(3, usuario)).rejects.toThrow(ForbiddenException);
+    expect(repo.obtenerPorId).not.toHaveBeenCalled();
+  });
+  it('permite consultar la sucursal asignada por id', async () => {
+    await expect(service.obtenerSucursal(2, usuario)).resolves.toEqual({ sucursal });
+    expect(repo.obtenerPorId).toHaveBeenCalledWith(2);
+  });
+  it('permite consultar otra sucursal con permiso global', async () => {
+    await service.obtenerSucursal(3, global);
+    expect(repo.obtenerPorId).toHaveBeenCalledWith(3);
   });
 });

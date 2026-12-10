@@ -55,16 +55,17 @@ describe('AuthGuard - pruebas unitarias', () => {
     perfil: unknown = perfilValido,
     sucursal: unknown = { activo: true },
     perfilError: unknown = null,
-    sucursalError: unknown = null,
   ) {
-    const perfilQuery = consulta({ data: perfil, error: perfilError });
-    const sucursalQuery = consulta({ data: sucursal, error: sucursalError });
-    supabase.from.mockImplementation((tabla: string) => {
-      if (tabla === 'usuarios') return perfilQuery;
-      if (tabla === 'sucursales') return sucursalQuery;
-      throw new Error(`Tabla inesperada: ${tabla}`);
+    const perfilQuery = consulta({
+      data: perfil ? {
+        roles: [{ codigo: 'VENDEDOR', nombre: 'Vendedor' }],
+        sucursales: sucursal ? [{ id_sucursal: 2, nombre: 'Sucursal 2', ...(sucursal as object) }] : null,
+        ...(perfil as object),
+      } : null,
+      error: perfilError,
     });
-    return { perfilQuery, sucursalQuery };
+    supabase.from.mockReturnValue(perfilQuery);
+    return { perfilQuery };
   }
 
   beforeEach(() => {
@@ -170,6 +171,8 @@ describe('AuthGuard - pruebas unitarias', () => {
   });
 
   it.each([
+    ['nombres nulos', { ...perfilValido, nombres: null }],
+    ['apellidos nulos', { ...perfilValido, apellidos: null }],
     ['nombres en blanco', { ...perfilValido, nombres: '  ' }],
     ['apellidos en blanco', { ...perfilValido, apellidos: '  ' }],
   ])('rechaza %s', async (_caso, perfil) => {
@@ -177,9 +180,9 @@ describe('AuthGuard - pruebas unitarias', () => {
     await expect(guard.canActivate(contexto)).rejects.toThrow('El perfil del usuario está incompleto');
   });
 
-  it('maneja errores al consultar la sucursal', async () => {
-    prepararConsultas(perfilValido, null, null, { message: 'falló consulta' });
-    await expect(guard.canActivate(contexto)).rejects.toThrow('No se pudo verificar la sucursal');
+  it('maneja errores al consultar el perfil con sus relaciones', async () => {
+    prepararConsultas(perfilValido, null, { message: 'falló consulta de relaciones' });
+    await expect(guard.canActivate(contexto)).rejects.toThrow('No se pudo verificar el perfil del usuario');
   });
 
   it.each([
@@ -191,11 +194,12 @@ describe('AuthGuard - pruebas unitarias', () => {
   });
 
   it('permite el acceso válido y adjunta la identidad verificada al request', async () => {
-    const { perfilQuery, sucursalQuery } = prepararConsultas();
+    const { perfilQuery } = prepararConsultas();
     await expect(guard.canActivate(contexto)).resolves.toBe(true);
     expect(supabase.auth.getUser).toHaveBeenCalledWith(expect.any(String));
     expect(perfilQuery.eq).toHaveBeenCalledWith('id_usuario', ID_USUARIO);
-    expect(sucursalQuery.eq).toHaveBeenCalledWith('id_sucursal', 2);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+    expect(supabase.from).toHaveBeenCalledWith('usuarios');
     expect(request.usuario).toEqual({
       id_usuario: ID_USUARIO,
       nombres: 'María',

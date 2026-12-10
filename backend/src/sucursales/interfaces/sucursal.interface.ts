@@ -1,3 +1,5 @@
+import type { UsuarioConsulta } from '../../auth/alcance-consulta';
+
 export interface Sucursal {
   id_sucursal: number;
   nombre: string;
@@ -9,10 +11,7 @@ export interface Sucursal {
   fecha_actualizacion: string;
 }
 
-export interface UsuarioConsultaSucursales {
-  id_rol: number;
-  id_sucursal: number;
-}
+export type UsuarioConsultaSucursales = UsuarioConsulta;
 
 export interface DatosCrearSucursal {
   nombre: string;

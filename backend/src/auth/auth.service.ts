@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { createClient } from '@supabase/supabase-js';
 
 import { SupabaseService } from '../supabase/supabase.service';
+import { consultarPerfilHabilitado } from './perfil-habilitado';
 import { LoginDto } from './dto/login.dto';
 import { ActivarCuentaDto } from './dto/activar-cuenta.dto';
 
@@ -50,104 +51,11 @@ export class AuthService {
   }
 
   // ============================================================
-  // 2. NORMALIZAR RELACIONES DE SUPABASE
+  // 2. CONSULTAR PERFIL HABILITADO (VALIDACIÓN COMPARTIDA)
   // ============================================================
 
-  private obtenerRelacionUnica<T>(
-    valor: T | T[] | null,
-  ): T | null {
-    if (valor === null) {
-      return null;
-    }
-
-    if (Array.isArray(valor)) {
-      return valor.length === 1
-        ? valor[0]
-        : null;
-    }
-
-    return valor;
-  }
-
-  // ============================================================
-  // 3. CONSULTAR PERFIL HABILITADO
-  // ============================================================
-
-  private async consultarPerfilHabilitado(
-    idUsuario: string,
-  ) {
-    const supabase = this.supabaseService.getClient();
-
-    const { data: perfil, error: errorPerfil } =
-      await supabase
-        .from('usuarios')
-        .select(`
-          id_usuario,
-          nombres,
-          apellidos,
-          activo,
-          fecha_activacion,
-          roles (
-            codigo,
-            nombre
-          ),
-          sucursales (
-            id_sucursal,
-            nombre,
-            activo
-          )
-        `)
-        .eq('id_usuario', idUsuario)
-        .maybeSingle();
-
-    if (errorPerfil) {
-      throw new InternalServerErrorException(
-        'No se pudo verificar el perfil',
-      );
-    }
-
-    if (!perfil) {
-      throw new UnauthorizedException(
-        'La cuenta no tiene acceso habilitado',
-      );
-    }
-
-    // Supabase puede tipar las relaciones
-    // como arreglos de objetos.
-    const rol = this.obtenerRelacionUnica(
-      perfil.roles,
-    );
-
-    const sucursal = this.obtenerRelacionUnica(
-      perfil.sucursales,
-    );
-
-    if (
-      !perfil.activo ||
-      !perfil.fecha_activacion ||
-      !rol ||
-      !sucursal
-    ) {
-      throw new UnauthorizedException(
-        'La cuenta no tiene acceso habilitado',
-      );
-    }
-
-    if (!sucursal.activo) {
-      throw new UnauthorizedException(
-        'La sucursal asignada no está habilitada',
-      );
-    }
-
-    // Devolvemos el perfil con relaciones
-    // normalizadas como objetos individuales.
-    return {
-      id_usuario: perfil.id_usuario,
-      nombres: perfil.nombres,
-      apellidos: perfil.apellidos,
-      roles: rol,
-      sucursales: sucursal,
-    };
+  private consultarPerfilHabilitado(idUsuario: string) {
+    return consultarPerfilHabilitado(this.supabaseService, idUsuario);
   }
 
   // ============================================================
@@ -517,7 +425,7 @@ export class AuthService {
       );
     }
 
-    await authClient.auth.signOut({ scope: 'local' });
+    await authClient.auth.signOut({ scope: 'global' });
     return { mensaje: 'Contraseña actualizada correctamente. Inicie sesión con su nueva contraseña.' };
   }
 }

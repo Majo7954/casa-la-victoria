@@ -14,41 +14,25 @@ import { SOLO_AUTENTICADO_KEY } from '../decorators/solo-autenticado.decorator';
 
 const ID_USUARIO = '550e8400-e29b-41d4-a716-446655440000';
 
-function consulta(resultado: unknown) {
-  const q = {
-    select: jest.fn(),
-    eq: jest.fn(),
-    maybeSingle: jest.fn().mockResolvedValue(resultado),
-  };
-  q.select.mockReturnValue(q);
-  q.eq.mockReturnValue(q);
-  return q;
-}
-
 describe('PermissionsGuard - pruebas unitarias', () => {
   let guard: PermissionsGuard;
   let reflector: { getAllAndOverride: jest.Mock };
   let supabase: { from: jest.Mock };
-  let request: { usuario?: { id_usuario: string; nombres: string; apellidos: string; id_rol: number; id_sucursal: number } };
+  let request: { usuario?: { id_usuario: string; nombres: string; apellidos: string; id_rol: number; id_sucursal: number; permisos?: readonly string[] } };
   let contexto: ExecutionContext;
   let esPublica: boolean;
   let soloAutenticado: boolean;
   let permisosRequeridos: string[] | undefined;
 
-  function prepararConsultas(
-    permiso: unknown = { id_permiso: 7 },
-    asignacion: unknown = { id_permiso: 7 },
-    errorPermiso: unknown = null,
-    errorAsignacion: unknown = null,
-  ) {
-    const permisoQuery = consulta({ data: permiso, error: errorPermiso });
-    const asignacionQuery = consulta({ data: asignacion, error: errorAsignacion });
-    supabase.from.mockImplementation((tabla: string) => {
-      if (tabla === 'permisos') return permisoQuery;
-      if (tabla === 'roles_permisos') return asignacionQuery;
-      throw new Error(`Tabla inesperada: ${tabla}`);
-    });
-    return { permisoQuery, asignacionQuery };
+  function prepararConsultas(codigos: string[] = ['USUARIOS_CONSULTAR'], error: unknown = null) {
+    return prepararRespuesta(codigos.map(codigo => ({ permiso: { codigo } })), error);
+  }
+
+  function prepararRespuesta(data: unknown, error: unknown = null) {
+    const eq = jest.fn().mockResolvedValue({ data, error });
+    const select = jest.fn().mockReturnValue({ eq });
+    supabase.from.mockReturnValue({ select });
+    return { select, eq };
   }
 
   beforeEach(() => {
@@ -112,74 +96,76 @@ describe('PermissionsGuard - pruebas unitarias', () => {
     await expect(guard.canActivate(contexto)).rejects.toThrow('La ruta no tiene permisos configurados');
   });
 
-  it('permite una operación cuando el rol tiene el permiso', async () => {
-    const { permisoQuery, asignacionQuery } = prepararConsultas();
+  it('permite una operación y conserva todos los permisos en la solicitud', async () => {
+    const { select, eq } = prepararConsultas(['USUARIOS_CONSULTAR', 'TELAS_CONSULTAR_TODAS']);
     await expect(guard.canActivate(contexto)).resolves.toBe(true);
-    expect(permisoQuery.eq).toHaveBeenCalledWith('codigo', 'USUARIOS_CONSULTAR');
-    expect(asignacionQuery.eq).toHaveBeenCalledWith('id_rol', 3);
-    expect(asignacionQuery.eq).toHaveBeenCalledWith('id_permiso', 7);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+    expect(supabase.from).toHaveBeenCalledWith('roles_permisos');
+    expect(select).toHaveBeenCalledWith('permiso:permisos(codigo)');
+    expect(eq).toHaveBeenCalledWith('id_rol', 3);
+    expect(request.usuario?.permisos).toEqual(['USUARIOS_CONSULTAR', 'TELAS_CONSULTAR_TODAS']);
   });
 
-  it('rechaza un permiso que no existe en el catálogo', async () => {
-    prepararConsultas(null);
+  it('rechaza un permiso que no existe en el catálogo de asignaciones', async () => {
+    permisosRequeridos = ['INEXISTENTE'];
     await expect(guard.canActivate(contexto)).rejects.toThrow(ForbiddenException);
     expect(supabase.from).toHaveBeenCalledTimes(1);
   });
 
   it('rechaza un permiso no asignado al rol', async () => {
-    prepararConsultas({ id_permiso: 7 }, null);
-    await expect(guard.canActivate(contexto)).rejects.toThrow('No tiene autorización para realizar esta operación');
+    prepararConsultas(['TELAS_CONSULTAR']);
+    await expect(guard.canActivate(contexto)).rejects.toThrow(ForbiddenException);
   });
 
-  it('propaga como error interno un fallo al consultar el catálogo de permisos', async () => {
-    prepararConsultas(null, null, { message: 'fallo permisos' });
+  it('rechaza una relación de permiso inválida', async () => {
+    prepararRespuesta([{ permiso: null }]);
     await expect(guard.canActivate(contexto)).rejects.toThrow(InternalServerErrorException);
   });
 
   it('propaga como error interno un fallo al consultar roles_permisos', async () => {
-    prepararConsultas({ id_permiso: 7 }, null, null, { message: 'fallo asignaciones' });
+    prepararRespuesta(null, { message: 'fallo asignaciones' });
     await expect(guard.canActivate(contexto)).rejects.toThrow(InternalServerErrorException);
   });
 
   it('exige todos los permisos declarados, no solamente el primero', async () => {
     permisosRequeridos = ['USUARIOS_CONSULTAR', 'USUARIOS_MODIFICAR'];
-    const permiso1 = consulta({ data: { id_permiso: 7 }, error: null });
-    const asignacion1 = consulta({ data: { id_permiso: 7 }, error: null });
-    const permiso2 = consulta({ data: { id_permiso: 8 }, error: null });
-    const asignacion2 = consulta({ data: null, error: null });
-    let numeroPermisos = 0;
-    let numeroAsignaciones = 0;
-    supabase.from.mockImplementation((tabla: string) => {
-      if (tabla === 'permisos') return [permiso1, permiso2][numeroPermisos++];
-      if (tabla === 'roles_permisos') return [asignacion1, asignacion2][numeroAsignaciones++];
-      throw new Error(`Tabla inesperada: ${tabla}`);
-    });
     await expect(guard.canActivate(contexto)).rejects.toThrow(ForbiddenException);
-    expect(numeroPermisos).toBe(2);
-    expect(numeroAsignaciones).toBe(2);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
   });
 
-  it('permite la ruta si el rol cuenta con todos los permisos exigidos', async () => {
+  it('permite la ruta si cuenta con todos los permisos exigidos', async () => {
     permisosRequeridos = ['USUARIOS_CONSULTAR', 'USUARIOS_MODIFICAR'];
-    const permiso1 = consulta({ data: { id_permiso: 7 }, error: null });
-    const asignacion1 = consulta({ data: { id_permiso: 7 }, error: null });
-    const permiso2 = consulta({ data: { id_permiso: 8 }, error: null });
-    const asignacion2 = consulta({ data: { id_permiso: 8 }, error: null });
-    let numeroPermisos = 0;
-    let numeroAsignaciones = 0;
-    supabase.from.mockImplementation((tabla: string) => {
-      if (tabla === 'permisos') return [permiso1, permiso2][numeroPermisos++];
-      if (tabla === 'roles_permisos') return [asignacion1, asignacion2][numeroAsignaciones++];
-      throw new Error(`Tabla inesperada: ${tabla}`);
-    });
+    prepararConsultas(permisosRequeridos);
     await expect(guard.canActivate(contexto)).resolves.toBe(true);
-    expect(numeroPermisos).toBe(2);
-    expect(numeroAsignaciones).toBe(2);
+    expect(supabase.from).toHaveBeenCalledTimes(1);
   });
 
-  it('no omite la verificación de permisos aunque se marque solo autenticado si hay permisos explícitos', async () => {
+  it('no omite permisos explícitos aunque la ruta sea solo autenticada', async () => {
     soloAutenticado = true;
-    prepararConsultas({ id_permiso: 7 }, null);
+    prepararConsultas([]);
     await expect(guard.canActivate(contexto)).rejects.toThrow(ForbiddenException);
+  });
+
+  it('admite una relación de permiso representada como arreglo unitario', async () => {
+    prepararRespuesta([{ permiso: [{ codigo: 'USUARIOS_CONSULTAR' }] }]);
+    await expect(guard.canActivate(contexto)).resolves.toBe(true);
+  });
+
+  it('no depende de los identificadores conocidos de roles', async () => {
+    request.usuario!.id_rol = 99;
+    const { eq } = prepararConsultas();
+    await expect(guard.canActivate(contexto)).resolves.toBe(true);
+    expect(eq).toHaveBeenCalledWith('id_rol', 99);
+  });
+
+  it('no confía en permisos previamente presentes en la solicitud', async () => {
+    request.usuario!.permisos = ['USUARIOS_CONSULTAR'];
+    prepararConsultas([]);
+    await expect(guard.canActivate(contexto)).rejects.toThrow(ForbiddenException);
+  });
+
+  it('rechaza una respuesta sin datos válidos', async () => {
+    prepararRespuesta(null);
+    await expect(guard.canActivate(contexto)).rejects.toThrow(InternalServerErrorException);
   });
 });

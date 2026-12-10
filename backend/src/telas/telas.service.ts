@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
+import { determinarSucursalAutorizada, validarPermisoConsulta } from '../auth/alcance-consulta';
 import { TelasRepository } from './telas.repository';
 import { CrearTelaDto } from './dto/crear-tela.dto';
 import { ActualizarTelaDto } from './dto/actualizar-tela.dto';
@@ -16,16 +17,19 @@ export class TelasService {
     @Inject(CONSULTA_SUCURSAL_ACTIVA) private readonly sucursales: ConsultaSucursalActiva,
   ) {}
 
-  private async esAdministrador(usuario: UsuarioConsultaTelas): Promise<boolean> {
-    const { data, error } = await this.repository.obtenerCodigoRol(usuario.id_rol);
-    if (error) this.manejarError(error, 'verificar el rol');
-    if (!data || !['ADMINISTRADOR', 'ENCARGADO', 'VENDEDOR'].includes(data.codigo)) {
-      throw new ForbiddenException('El rol del usuario no está autorizado');
-    }
-    return data.codigo === 'ADMINISTRADOR';
+  private alcanceConsulta(usuario: UsuarioConsultaTelas): AlcanceTelas {
+    const idSucursal = determinarSucursalAutorizada(
+      usuario, 'TELAS_CONSULTAR', 'TELAS_CONSULTAR_TODAS',
+    );
+    const permisos = validarPermisoConsulta(usuario, 'TELAS_CONSULTAR');
+    return {
+      idSucursal,
+      activo: permisos.includes('TELAS_CONSULTAR_INACTIVAS') ? undefined : true,
+    };
   }
 
   private manejarError(error: { code: string; message: string }, operacion: string): never {
+    if (error.code === '42501') throw new ForbiddenException('No tiene autorización para realizar esta operación');
     if (error.code === 'P0002') throw new NotFoundException('La tela no existe');
     if (error.code === '23505') throw new ConflictException('Ya existe una tela con el mismo tipo, nombre, color y ancho');
     if (error.code === '23503') throw new BadRequestException('El tipo de tela o la sucursal indicada no existe');
@@ -54,40 +58,38 @@ export class TelasService {
     return this.convertir(data);
   }
 
-  private normalizar(texto: string): string {
-    return texto.trim().replace(/\s+/g, ' ').toLowerCase();
-  }
-
   async listarTelas(filtros: ConsultarTelasDto, usuario: UsuarioConsultaTelas): Promise<ResultadoTelas> {
-    const admin = await this.esAdministrador(usuario);
-    if (!admin && filtros.id_sucursal !== undefined && filtros.id_sucursal !== usuario.id_sucursal) {
+    const alcance = this.alcanceConsulta(usuario);
+    if (alcance.idSucursal !== undefined && filtros.id_sucursal !== undefined && filtros.id_sucursal !== alcance.idSucursal) {
       throw new ForbiddenException('No tiene autorización para consultar otra sucursal');
     }
-    if (!admin && filtros.estado === 'INACTIVA') throw new ForbiddenException('No tiene autorización para consultar telas inactivas');
-    const alcance: AlcanceTelas = {
-      idSucursal: admin ? undefined : usuario.id_sucursal,
-      activo: admin ? (filtros.estado === 'ACTIVA' ? true : filtros.estado === 'INACTIVA' ? false : undefined) : true,
-      idTipoTela: filtros.id_tipo_tela,
-    };
-    const { data, error } = await this.repository.listar(alcance);
-    if (error) this.manejarError(error, 'consultar las telas');
-    let telas = (data ?? []).map(f => this.convertir(f));
-    if (admin && filtros.id_sucursal !== undefined) {
-      telas = telas.filter(t => t.sucursales.some(s => s.id_sucursal === filtros.id_sucursal));
-    }
-    if (filtros.busqueda) {
-      const b = this.normalizar(filtros.busqueda);
-      telas = telas.filter(t => [String(t.id_tela), t.nombre, t.color].some(v => this.normalizar(v).includes(b)));
+    if (alcance.activo === true && filtros.estado === 'INACTIVA') {
+      throw new ForbiddenException('No tiene autorización para consultar telas inactivas');
     }
     const pagina = filtros.pagina ?? 1;
     const limite = filtros.limite ?? 10;
-    const total = telas.length;
-    return { telas: telas.slice((pagina - 1) * limite, pagina * limite), paginacion: { pagina, limite, total, totalPaginas: Math.ceil(total / limite) } };
+    const { data, error } = await this.repository.listar({
+      ...alcance,
+      activo: alcance.activo === true ? true : filtros.estado === 'ACTIVA' ? true : filtros.estado === 'INACTIVA' ? false : undefined,
+      idTipoTela: filtros.id_tipo_tela,
+      idSucursalFiltro: filtros.id_sucursal,
+      busqueda: filtros.busqueda,
+      pagina,
+      limite,
+    });
+    if (error) this.manejarError(error, 'consultar las telas');
+    if (!data || !Array.isArray(data.telas) || !data.paginacion ||
+        data.paginacion.pagina !== pagina || data.paginacion.limite !== limite ||
+        !Number.isSafeInteger(data.paginacion.total) || data.paginacion.total < 0 ||
+        data.paginacion.totalPaginas !== Math.ceil(data.paginacion.total / limite) ||
+        data.telas.length !== Math.min(limite, Math.max(0, data.paginacion.total - (pagina - 1) * limite))) {
+      throw new InternalServerErrorException('La consulta de telas devolvió una respuesta inválida');
+    }
+    return data as ResultadoTelas;
   }
 
   async obtenerTela(id: number, usuario: UsuarioConsultaTelas) {
-    const admin = await this.esAdministrador(usuario);
-    return { tela: await this.buscar(id, admin ? {} : { idSucursal: usuario.id_sucursal, activo: true }) };
+    return { tela: await this.buscar(id, this.alcanceConsulta(usuario)) };
   }
 
   async crearTela(dto: CrearTelaDto) {

@@ -26,15 +26,6 @@ export class SucursalesRepository {
     private readonly supabaseService: SupabaseService,
   ) {}
 
-  async obtenerCodigoRol(idRol: number) {
-    return this.supabaseService
-      .getClient()
-      .from('roles')
-      .select('codigo')
-      .eq('id_rol', idRol)
-      .maybeSingle();
-  }
-
   async listar(filtros: ConsultaSucursales) {
     const sucursales: Sucursal[] = [];
     const tamanoBloque = 100;

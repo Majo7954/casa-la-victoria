@@ -9,9 +9,16 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 
 import { ConfigService } from '@nestjs/config';
+
+import {
+  Throttle,
+  ThrottlerGuard,
+  minutes,
+} from '@nestjs/throttler';
 
 import type {
   CookieOptions,
@@ -131,6 +138,10 @@ export class AuthController {
   // ============================================================
 
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({
+    default: { limit: 5, ttl: minutes(1) },
+  })
   @Post('login')
   async login(
     @Body() dto: LoginDto,
@@ -153,6 +164,10 @@ export class AuthController {
   // ============================================================
 
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({
+    default: { limit: 30, ttl: minutes(1) },
+  })
   @Post('refresh')
   async renovarSesion(
     @Req() request: Request,
@@ -198,6 +213,10 @@ export class AuthController {
   // ============================================================
 
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({
+    default: { limit: 10, ttl: minutes(1) },
+  })
   @Post('logout')
   async cerrarSesion(
     @Req() request: Request,
@@ -254,13 +273,24 @@ export class AuthController {
   // ============================================================
 
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({
+    default: { limit: 5, ttl: minutes(5) },
+  })
   @Post('activar-cuenta')
   activarCuenta(@Body() dto: ActivarCuentaDto) {
     return this.authService.activarCuenta(dto);
   }
-  // RECUPERACIÓN PÚBLICA, SOLICITADA POR EL PROPIO TRABAJADOR
+
+  // ============================================================
+  // 9. SOLICITAR RECUPERACIÓN DE CONTRASEÑA
+  // ============================================================
 
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({
+    default: { limit: 3, ttl: minutes(15) },
+  })
   @Post('solicitar-recuperacion')
   solicitarRecuperacion(
     @Body() dto: SolicitarRecuperacionDto,
@@ -270,13 +300,24 @@ export class AuthController {
     return this.authService.solicitarRecuperacion(dto.correo);
   }
 
+  // ============================================================
+  // 10. RESTABLECER CONTRASEÑA
+  // ============================================================
+
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({
+    default: { limit: 5, ttl: minutes(5) },
+  })
   @Post('restablecer-contrasena')
   restablecerContrasena(
     @Body() dto: RestablecerContrasenaDto,
     @Headers('origin') origin: string | undefined,
   ) {
     this.comprobarOrigen(origin);
-    return this.authService.restablecerContrasena(dto.token_hash, dto.contrasena);
+    return this.authService.restablecerContrasena(
+      dto.token_hash,
+      dto.contrasena,
+    );
   }
 }

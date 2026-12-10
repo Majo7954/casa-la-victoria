@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CrearTelaDto } from './dto/crear-tela.dto';
 import { ActualizarTelaDto } from './dto/actualizar-tela.dto';
-import type { AlcanceTelas, TelaFila } from './interfaces/tela.interface';
+import type { AlcanceTelas, ConsultaTelasPaginada, TelaFila } from './interfaces/tela.interface';
 
 @Injectable()
 export class TelasRepository {
@@ -14,10 +14,6 @@ export class TelasRepository {
       asociaciones:existencias_sucursal${restringida ? '!inner' : ''}(id_sucursal,sucursal:sucursales(id_sucursal,nombre,activo))`;
   }
 
-  async obtenerCodigoRol(idRol: number) {
-    return this.supabaseService.getClient().from('roles').select('codigo').eq('id_rol', idRol).maybeSingle();
-  }
-
   private consulta(alcance: AlcanceTelas) {
     let consulta = this.supabaseService.getClient().from('telas')
       .select(this.columnas(alcance.idSucursal !== undefined));
@@ -27,16 +23,16 @@ export class TelasRepository {
     return consulta;
   }
 
-  async listar(alcance: AlcanceTelas) {
-    const filas: TelaFila[] = [];
-    const bloque = 100;
-    for (let inicio = 0; ; inicio += bloque) {
-      const { data, error } = await this.consulta(alcance).order('nombre').order('id_tela').range(inicio, inicio + bloque - 1);
-      if (error) return { data: null, error };
-      const registros = (data ?? []) as unknown as TelaFila[];
-      filas.push(...registros);
-      if (registros.length < bloque) return { data: filas, error: null };
-    }
+  async listar(filtros: ConsultaTelasPaginada) {
+    return this.supabaseService.getClient().rpc('clv_consultar_telas', {
+      p_pagina: filtros.pagina,
+      p_limite: filtros.limite,
+      p_busqueda: filtros.busqueda ?? null,
+      p_id_tipo_tela: filtros.idTipoTela ?? null,
+      p_activo: filtros.activo ?? null,
+      p_id_sucursal: filtros.idSucursalFiltro ?? null,
+      p_id_sucursal_autorizada: filtros.idSucursal ?? null,
+    });
   }
 
   async obtenerPorId(id: number, alcance: AlcanceTelas = {}) {

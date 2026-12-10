@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   InternalServerErrorException,
@@ -26,24 +27,30 @@ describe('UsuariosService - pruebas unitarias', () => {
         getUserById: jest.Mock;
         updateUserById: jest.Mock;
         inviteUserByEmail: jest.Mock;
+        deleteUser: jest.Mock;
       };
     };
   };
 
   // Constructor de una consulta encadenada de Supabase.
   // Permite: from().select().eq().maybeSingle(),
-  //          from().update().eq().eq().select().maybeSingle().
+  //          from().update().eq().eq().select().maybeSingle(),
+  //          from().delete().eq().is().select().maybeSingle().
   function consultaSimulada(respuesta: unknown) {
     const consulta = {
       select: jest.fn(),
       eq: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
+      is: jest.fn(),
       maybeSingle: jest.fn().mockResolvedValue(respuesta),
       single: jest.fn().mockResolvedValue(respuesta),
     };
     consulta.select.mockReturnValue(consulta);
     consulta.eq.mockReturnValue(consulta);
     consulta.update.mockReturnValue(consulta);
+    consulta.delete.mockReturnValue(consulta);
+    consulta.is.mockReturnValue(consulta);
     return consulta;
   }
 
@@ -56,6 +63,7 @@ describe('UsuariosService - pruebas unitarias', () => {
           getUserById: jest.fn(),
           updateUserById: jest.fn(),
           inviteUserByEmail: jest.fn(),
+          deleteUser: jest.fn(),
         },
       },
     };
@@ -319,20 +327,23 @@ describe('UsuariosService - pruebas unitarias', () => {
       expect(resultado.usuario.correo).toBe('nuevo@ejemplo.com');
     });
 
-    it('rechaza un correo duplicado informado por Supabase Auth', async () => {
-      supabase.from.mockReturnValueOnce(consultaSimulada({
-        data: { id_usuario: ID_USUARIO, fecha_activacion: '2026-11-01' }, error: null,
-      }));
-      supabase.auth.admin.getUserById.mockResolvedValue({
-        data: { user: { email: 'anterior@ejemplo.com' } }, error: null,
-      });
-      supabase.auth.admin.updateUserById.mockResolvedValue({
-        data: { user: null }, error: { message: 'Email already registered', status: 422 },
-      });
-      await expect(
-        servicio.cambiarCorreoUsuario(ID_USUARIO, { correo: 'otro@ejemplo.com' }),
-      ).rejects.toThrow(ConflictException);
-    });
+    it.each(['email_exists', 'user_already_exists'])(
+      'rechaza un correo duplicado informado con el código %s',
+      async (codigo) => {
+        supabase.from.mockReturnValueOnce(consultaSimulada({
+          data: { id_usuario: ID_USUARIO, fecha_activacion: '2026-11-01' }, error: null,
+        }));
+        supabase.auth.admin.getUserById.mockResolvedValue({
+          data: { user: { email: 'anterior@ejemplo.com' } }, error: null,
+        });
+        supabase.auth.admin.updateUserById.mockResolvedValue({
+          data: { user: null }, error: { code: codigo, message: 'Error informado por Supabase', status: 422 },
+        });
+        await expect(
+          servicio.cambiarCorreoUsuario(ID_USUARIO, { correo: 'otro@ejemplo.com' }),
+        ).rejects.toThrow(ConflictException);
+      },
+    );
   });
 
 
@@ -405,19 +416,47 @@ describe('UsuariosService - pruebas unitarias', () => {
       expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
     });
 
-    it('rechaza un correo ya registrado que Supabase informa como duplicado', async () => {
-      obtenerConfiguracion.mockReturnValue('http://localhost:5173');
-      supabase.from.mockReturnValueOnce(
-        consultaSimulada({ data: { id_rol: 3 }, error: null }),
-      );
-      supabase.from.mockReturnValueOnce(
-        consultaSimulada({ data: { id_sucursal: 2, nombre: 'Sucursal 2', activo: true, es_matriz: false }, error: null }),
-      );
-      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
-        data: { user: null }, error: { message: 'Email already registered' },
-      });
-      await expect(servicio.crearUsuario(dto)).rejects.toThrow(ConflictException);
-    });
+    
+    it.each(['email_exists', 'user_already_exists'])(
+      'rechaza un correo duplicado con el código %s',
+      async (codigo) => {
+        obtenerConfiguracion.mockReturnValue('http://localhost:5173');
+
+        supabase.from.mockReturnValueOnce(
+          consultaSimulada({
+            data: { id_rol: 3 },
+            error: null,
+          }),
+        );
+
+        supabase.from.mockReturnValueOnce(
+          consultaSimulada({
+            data: {
+              id_sucursal: 2,
+              nombre: 'Sucursal 2',
+              activo: true,
+              es_matriz: false,
+            },
+            error: null,
+          }),
+        );
+
+        supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+          data: { user: null },
+          error: {
+            code: codigo,
+            message: 'Error informado por Supabase',
+          },
+        });
+
+        await expect(
+          servicio.crearUsuario(dto),
+        ).rejects.toThrow(ConflictException);
+        expect(supabase.auth.admin.deleteUser).not.toHaveBeenCalled();
+        expect(supabase.from).toHaveBeenCalledTimes(2);
+      },
+    );
+
 
     it('registra el perfil pendiente y solicita la invitación', async () => {
       obtenerConfiguracion.mockReturnValue('http://localhost:5173/');
@@ -443,6 +482,9 @@ describe('UsuariosService - pruebas unitarias', () => {
         id_sucursal: 2, activo: false, fecha_activacion: null,
       }));
       expect(resultado.usuario.estado).toBe('PENDIENTE_ACTIVACION');
+      expect(supabase.auth.admin.deleteUser).not.toHaveBeenCalled();
+      expect(actualizacion.delete).not.toHaveBeenCalled();
+      expect(supabase.from).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -765,11 +807,19 @@ describe('UsuariosService - pruebas unitarias', () => {
 
     it('controla error no duplicado al enviar una invitación', async () => {
       prepararRegistro();
+
       supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
-        data: { user: null }, error: { message: 'SMTP no disponible' },
+        data: { user: null },
+        error: {
+          code: 'unexpected_failure',
+          message: 'SMTP no disponible',
+        },
       });
+
       await expect(servicio.crearUsuario(dto))
         .rejects.toThrow('No se pudo procesar la invitación');
+      expect(supabase.auth.admin.deleteUser).not.toHaveBeenCalled();
+      expect(supabase.from).toHaveBeenCalledTimes(2);
     });
 
     it('rechaza una invitación que no devuelve identidad', async () => {
@@ -779,18 +829,117 @@ describe('UsuariosService - pruebas unitarias', () => {
       });
       await expect(servicio.crearUsuario(dto))
         .rejects.toThrow('Supabase no devolvió el usuario invitado');
+      expect(supabase.auth.admin.deleteUser).not.toHaveBeenCalled();
+      expect(supabase.from).toHaveBeenCalledTimes(2);
     });
 
-    it('informa si el perfil no se pudo completar después de invitar', async () => {
+    function prepararRegistroIncompleto(errorPerfil: unknown = { message: 'Error al actualizar perfil' }) {
       prepararRegistro();
       supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
         data: { user: { id: ID_USUARIO } }, error: null,
       });
       supabase.from.mockReturnValueOnce(consultaSimulada({
-        data: null, error: { message: 'Error al actualizar perfil' },
+        data: null, error: errorPerfil,
       }));
-      await expect(servicio.crearUsuario(dto))
-        .rejects.toThrow('La invitación se generó, pero no se pudo completar el perfil');
+    }
+
+    function prepararEliminacionPerfil(data: unknown = { id_usuario: ID_USUARIO }, error: unknown = null) {
+      const eliminacion = consultaSimulada({ data, error });
+      supabase.from.mockReturnValueOnce(eliminacion);
+      return eliminacion;
+    }
+
+    it('revierte el registro si falla la actualización del perfil después de invitar', async () => {
+      prepararRegistroIncompleto();
+      const eliminacion = prepararEliminacionPerfil();
+      supabase.auth.admin.deleteUser.mockResolvedValue({ data: {}, error: null });
+
+      await expect(servicio.crearUsuario(dto)).rejects.toThrow(
+        'No se pudo completar el registro del usuario. Los cambios fueron revertidos. Intente nuevamente.',
+      );
+      expect(supabase.from).toHaveBeenNthCalledWith(4, 'usuarios');
+      expect(eliminacion.delete).toHaveBeenCalledTimes(1);
+      expect(supabase.auth.admin.deleteUser).toHaveBeenCalledTimes(1);
+      expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(ID_USUARIO, false);
+      expect(eliminacion.maybeSingle.mock.invocationCallOrder[0])
+        .toBeLessThan(supabase.auth.admin.deleteUser.mock.invocationCallOrder[0]);
+    });
+
+    it('revierte el registro si la actualización no devuelve el perfil', async () => {
+      prepararRegistroIncompleto(null);
+      prepararEliminacionPerfil();
+      supabase.auth.admin.deleteUser.mockResolvedValue({ data: {}, error: null });
+
+      await expect(servicio.crearUsuario(dto)).rejects.toThrow('Los cambios fueron revertidos');
+      expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(ID_USUARIO, false);
+    });
+
+    it('no elimina la identidad si falla la eliminación del perfil', async () => {
+      prepararRegistroIncompleto();
+      prepararEliminacionPerfil(null, { message: 'Error al eliminar perfil' });
+
+      await expect(servicio.crearUsuario(dto)).rejects.toThrow(
+        'No se pudo completar ni revertir el registro del usuario. Requiere revisión administrativa.',
+      );
+      expect(supabase.auth.admin.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('no elimina la identidad si ningún perfil cumple los filtros de reversión', async () => {
+      prepararRegistroIncompleto();
+      prepararEliminacionPerfil(null);
+
+      await expect(servicio.crearUsuario(dto)).rejects.toThrow('Requiere revisión administrativa');
+      expect(supabase.auth.admin.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('informa si falla la eliminación de la identidad después de eliminar el perfil', async () => {
+      prepararRegistroIncompleto();
+      const eliminacion = prepararEliminacionPerfil();
+      supabase.auth.admin.deleteUser.mockResolvedValue({
+        data: null, error: { message: 'Error al eliminar identidad' },
+      });
+
+      await expect(servicio.crearUsuario(dto)).rejects.toThrow('Requiere revisión administrativa');
+      expect(eliminacion.delete).toHaveBeenCalledTimes(1);
+      expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(ID_USUARIO, false);
+    });
+
+    it('controla una excepción inesperada durante la eliminación del perfil', async () => {
+      prepararRegistroIncompleto();
+      const eliminacion = prepararEliminacionPerfil();
+      eliminacion.maybeSingle.mockRejectedValueOnce(new Error('Conexión interrumpida'));
+
+      await expect(servicio.crearUsuario(dto)).rejects.toThrow('Requiere revisión administrativa');
+      expect(supabase.auth.admin.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('controla una excepción inesperada durante la eliminación de la identidad', async () => {
+      prepararRegistroIncompleto();
+      prepararEliminacionPerfil();
+      supabase.auth.admin.deleteUser.mockRejectedValueOnce(new Error('Conexión interrumpida'));
+
+      await expect(servicio.crearUsuario(dto)).rejects.toThrow('Requiere revisión administrativa');
+      expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(ID_USUARIO, false);
+    });
+
+    it('limita la eliminación al UUID invitado y al perfil inicial incompleto', async () => {
+      prepararRegistroIncompleto();
+      const eliminacion = prepararEliminacionPerfil();
+      supabase.auth.admin.deleteUser.mockResolvedValue({ data: {}, error: null });
+
+      await expect(servicio.crearUsuario(dto)).rejects.toThrow(InternalServerErrorException);
+      expect(eliminacion.eq.mock.calls).toEqual([
+        ['id_usuario', ID_USUARIO],
+        ['activo', false],
+      ]);
+      expect(eliminacion.is.mock.calls).toEqual([
+        ['fecha_activacion', null],
+        ['id_rol', null],
+        ['id_sucursal', null],
+      ]);
+      expect(eliminacion.select).toHaveBeenCalledWith('id_usuario');
+      expect(eliminacion.maybeSingle).toHaveBeenCalledTimes(1);
+      expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(ID_USUARIO, false);
     });
   });
 
@@ -826,11 +975,37 @@ describe('UsuariosService - pruebas unitarias', () => {
         data: { user: { email: 'anterior@ejemplo.com' } }, error: null,
       });
       supabase.auth.admin.updateUserById.mockResolvedValue({
-        data: { user: null }, error: { message: 'Servicio no disponible', status: 503 },
+        data: { user: null }, error: { code: 'unexpected_failure', message: 'Servicio no disponible', status: 503 },
       });
       await expect(servicio.cambiarCorreoUsuario(ID_USUARIO, { correo: 'nuevo@ejemplo.com' }))
-        .rejects.toThrow('Supabase Auth no pudo actualizar el correo');
+        .rejects.toThrow(BadGatewayException);
     });
+    it('no clasifica un error 422 de validación como correo duplicado', async () => {
+      prepararCorreo();
+      supabase.auth.admin.getUserById.mockResolvedValue({
+        data: { user: { email: 'anterior@ejemplo.com' } }, error: null,
+      });
+      supabase.auth.admin.updateUserById.mockResolvedValue({
+        data: { user: null },
+        error: { code: 'validation_failed', message: 'Invalid email format', status: 422 },
+      });
+      await expect(servicio.cambiarCorreoUsuario(ID_USUARIO, { correo: 'nuevo@ejemplo.com' }))
+        .rejects.toThrow(BadGatewayException);
+    });
+
+    it('no identifica duplicidad únicamente por el mensaje de error', async () => {
+      prepararCorreo();
+      supabase.auth.admin.getUserById.mockResolvedValue({
+        data: { user: { email: 'anterior@ejemplo.com' } }, error: null,
+      });
+      supabase.auth.admin.updateUserById.mockResolvedValue({
+        data: { user: null },
+        error: { message: 'Email already registered', status: 422 },
+      });
+      await expect(servicio.cambiarCorreoUsuario(ID_USUARIO, { correo: 'nuevo@ejemplo.com' }))
+        .rejects.toThrow(BadGatewayException);
+    });
+
     it('rechaza una respuesta que no confirma el nuevo correo', async () => {
       prepararCorreo();
       supabase.auth.admin.getUserById.mockResolvedValue({

@@ -83,49 +83,41 @@ export class PermissionsGuard implements CanActivate {
 
     const supabase = this.supabaseService.getClient();
 
-    // 6. Comprobar cada permiso requerido.
-    // Todos deben pertenecer al rol del usuario.
-    for (const codigo of permisosRequeridos) {
-      const { data: permiso, error: errorPermiso } =
-        await supabase
-          .from('permisos')
-          .select('id_permiso')
-          .eq('codigo', codigo)
-          .maybeSingle();
+    // 6. Consultar los permisos asignados en una sola solicitud.
+    const { data, error } = await supabase
+      .from('roles_permisos')
+      .select('permiso:permisos(codigo)')
+      .eq('id_rol', usuario.id_rol);
 
-      if (errorPermiso) {
-        throw new InternalServerErrorException(
-          'No se pudieron verificar los permisos',
-        );
-      }
-
-      if (!permiso) {
-        throw new ForbiddenException(
-          'No tiene autorización para realizar esta operación',
-        );
-      }
-
-      const { data: asignacion, error: errorAsignacion } =
-        await supabase
-          .from('roles_permisos')
-          .select('id_permiso')
-          .eq('id_rol', usuario.id_rol)
-          .eq('id_permiso', permiso.id_permiso)
-          .maybeSingle();
-
-      if (errorAsignacion) {
-        throw new InternalServerErrorException(
-          'No se pudieron verificar los permisos',
-        );
-      }
-
-      if (!asignacion) {
-        throw new ForbiddenException(
-          'No tiene autorización para realizar esta operación',
-        );
-      }
+    if (error || !Array.isArray(data)) {
+      throw new InternalServerErrorException(
+        'No se pudieron verificar los permisos',
+      );
     }
 
+    const permisos = new Set<string>();
+    for (const fila of data) {
+      // La relación FK devuelve un objeto; se admite también un arreglo unitario.
+      const relacion = fila.permiso;
+      const permiso = Array.isArray(relacion)
+        ? (relacion.length === 1 ? relacion[0] : null)
+        : relacion;
+      if (!permiso || typeof permiso.codigo !== 'string' || !permiso.codigo.trim()) {
+        throw new InternalServerErrorException(
+          'No se pudieron verificar los permisos',
+        );
+      }
+      permisos.add(permiso.codigo);
+    }
+
+    if (!permisosRequeridos.every(codigo => permisos.has(codigo))) {
+      throw new ForbiddenException(
+        'No tiene autorización para realizar esta operación',
+      );
+    }
+
+    // Contexto exclusivamente del servidor, válido durante esta solicitud.
+    usuario.permisos = [...permisos];
     return true;
   }
 }

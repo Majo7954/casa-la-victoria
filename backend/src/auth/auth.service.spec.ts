@@ -24,6 +24,8 @@ describe('AuthService - pruebas unitarias', () => {
     apellidos: 'Pérez',
     activo: true,
     fecha_activacion: '2026-11-01T12:00:00.000Z',
+    id_rol: 3,
+    id_sucursal: 2,
     roles: [{ codigo: 'VENDEDOR', nombre: 'Vendedor' }],
     sucursales: [{ id_sucursal: 2, nombre: 'Sucursal 2', activo: true }],
   };
@@ -167,6 +169,27 @@ describe('AuthService - pruebas unitarias', () => {
       prepararPerfil({ ...PERFIL, roles: [PERFIL.roles[0], PERFIL.roles[0]] });
       await expect(servicio.login({ correo: USUARIO_AUTH.email, contrasena: 'clave' })).rejects.toThrow(UnauthorizedException);
     });
+    it.each([
+      { nombres: null },
+      { nombres: '' },
+      { nombres: '  ' },
+      { apellidos: null },
+      { apellidos: '' },
+      { apellidos: '  ' },
+    ])('rechaza un perfil incompleto en login: %j', async (cambios) => {
+      iniciarSesionValida();
+      prepararPerfil({ ...PERFIL, ...cambios });
+      await expect(servicio.login({ correo: USUARIO_AUTH.email, contrasena: 'clave' }))
+        .rejects.toThrow('El perfil del usuario está incompleto');
+    });
+    it.each([{ id_rol: null }, { id_sucursal: null }])(
+      'rechaza una asignación incompleta en login: %j', async (cambios) => {
+        iniciarSesionValida();
+        prepararPerfil({ ...PERFIL, ...cambios });
+        await expect(servicio.login({ correo: USUARIO_AUTH.email, contrasena: 'clave' }))
+          .rejects.toThrow('La cuenta no tiene acceso habilitado');
+      },
+    );
     it('informa un error interno cuando falla la consulta de perfil', async () => {
       iniciarSesionValida();
       prepararPerfil(null, { message: 'DB error' });
@@ -178,6 +201,13 @@ describe('AuthService - pruebas unitarias', () => {
     it('rechaza la ausencia de refresh token', async () => {
       await expect(servicio.renovarSesion('')).rejects.toThrow(UnauthorizedException);
       expect(clienteAuth.auth.refreshSession).not.toHaveBeenCalled();
+    });
+    it('rechaza la renovación de un perfil incompleto y revoca la sesión local', async () => {
+      renovacionValida();
+      prepararPerfil({ ...PERFIL, nombres: '  ' });
+      await expect(servicio.renovarSesion(SESION.refresh_token))
+        .rejects.toThrow('El perfil del usuario está incompleto');
+      expect(clienteAuth.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
     });
     it('renueva una sesión con perfil activo', async () => {
       renovacionValida();
@@ -335,6 +365,13 @@ describe('AuthService - pruebas unitarias', () => {
       clienteAuth.auth.verifyOtp.mockResolvedValue({ data: { user: null, session: null }, error: { message: 'Expired' } });
       await expect(servicio.restablecerContrasena('vencido', 'ClaveSegura123')).rejects.toThrow(UnauthorizedException);
     });
+    it('rechaza la recuperación de un perfil incompleto', async () => {
+      enlaceValido();
+      prepararPerfil({ ...PERFIL, apellidos: '  ' });
+      await expect(servicio.restablecerContrasena('token', 'ClaveSegura123'))
+        .rejects.toThrow('El perfil del usuario está incompleto');
+      expect(clienteAuth.auth.updateUser).not.toHaveBeenCalled();
+    });
     it('impide recuperar acceso de una cuenta inactiva', async () => {
       enlaceValido();
       prepararPerfil({ ...PERFIL, activo: false });
@@ -347,7 +384,7 @@ describe('AuthService - pruebas unitarias', () => {
       const resultado = await servicio.restablecerContrasena('hash', 'ClaveSegura123');
       expect(clienteAuth.auth.verifyOtp).toHaveBeenCalledWith({ type: 'recovery', token_hash: 'hash' });
       expect(clienteAuth.auth.updateUser).toHaveBeenCalledWith({ password: 'ClaveSegura123' });
-      expect(clienteAuth.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+      expect(clienteAuth.auth.signOut).toHaveBeenCalledWith({ scope: 'global' });
       expect(resultado.mensaje).toContain('Contraseña actualizada');
     });
     it('informa el fallo de actualización de contraseña', async () => {

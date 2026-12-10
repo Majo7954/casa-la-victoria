@@ -11,6 +11,7 @@ import { Reflector } from '@nestjs/core';
 
 import { SupabaseService } from '../../supabase/supabase.service';
 
+import { consultarPerfilHabilitado } from '../perfil-habilitado';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
 import type {
@@ -189,70 +190,13 @@ export class AuthGuard implements CanActivate {
       idSesion,
     );
 
-    // 6. Consultar perfil del trabajador.
-    const { data: perfil, error: perfilError } =
-      await supabase
-        .from('usuarios')
-        .select(`
-          id_usuario,
-          nombres,
-          apellidos,
-          id_rol,
-          id_sucursal,
-          activo,
-          fecha_activacion
-        `)
-        .eq('id_usuario', data.user.id)
-        .maybeSingle();
+    // 6. Consultar y validar el perfil mediante la función compartida.
+    const perfil = await consultarPerfilHabilitado(
+      this.supabaseService,
+      data.user.id,
+    );
 
-    if (perfilError) {
-      throw new InternalServerErrorException(
-        'No se pudo verificar el perfil del usuario',
-      );
-    }
-
-    if (
-      !perfil ||
-      !perfil.activo ||
-      !perfil.fecha_activacion ||
-      !perfil.id_rol ||
-      !perfil.id_sucursal
-    ) {
-      throw new UnauthorizedException(
-        'La cuenta no tiene acceso habilitado',
-      );
-    }
-
-    if (
-      !perfil.nombres?.trim() ||
-      !perfil.apellidos?.trim()
-    ) {
-      throw new UnauthorizedException(
-        'El perfil del usuario está incompleto',
-      );
-    }
-
-    // 7. Verificar que la sucursal siga habilitada.
-    const { data: sucursal, error: errorSucursal } =
-      await supabase
-        .from('sucursales')
-        .select('activo')
-        .eq('id_sucursal', perfil.id_sucursal)
-        .maybeSingle();
-
-    if (errorSucursal) {
-      throw new InternalServerErrorException(
-        'No se pudo verificar la sucursal',
-      );
-    }
-
-    if (!sucursal?.activo) {
-      throw new UnauthorizedException(
-        'La sucursal asignada no está habilitada',
-      );
-    }
-
-    // 8. Adjuntar identidad para PermissionsGuard.
+    // 7. Adjuntar identidad para PermissionsGuard.
     request.usuario = {
       id_usuario: perfil.id_usuario,
       nombres: perfil.nombres,

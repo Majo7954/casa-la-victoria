@@ -35,6 +35,68 @@ export class UsuariosService {
     private readonly configService: ConfigService,
   ) {}
 
+  private esErrorCorreoDuplicado(codigo?: string): boolean {
+    return codigo === 'email_exists' || codigo === 'user_already_exists';
+  }
+
+  private async revertirRegistroUsuario(
+    idUsuario: string,
+  ): Promise<boolean> {
+    try {
+      const supabase = this.supabaseService.getClient();
+
+      // Eliminar exclusivamente el perfil inicial incompleto.
+      const { data: perfilEliminado, error: errorPerfil } =
+        await supabase
+          .from('usuarios')
+          .delete()
+          .eq('id_usuario', idUsuario)
+          .eq('activo', false)
+          .is('fecha_activacion', null)
+          .is('id_rol', null)
+          .is('id_sucursal', null)
+          .select('id_usuario')
+          .maybeSingle();
+
+      if (errorPerfil || !perfilEliminado) {
+        this.logger.error(
+          `No se pudo revertir el perfil del usuario ${idUsuario}: ${
+            errorPerfil?.message ??
+            'El perfil no existe o no cumple las condiciones de reversión'
+          }`,
+        );
+
+        return false;
+      }
+
+      // La FK ON DELETE RESTRICT exige eliminar primero el perfil.
+      const { error: errorIdentidad } =
+        await supabase.auth.admin.deleteUser(idUsuario, false);
+
+      if (errorIdentidad) {
+        this.logger.error(
+          `No se pudo revertir la identidad del usuario ${idUsuario}: ${errorIdentidad.message}`,
+        );
+
+        return false;
+      }
+
+      this.logger.log(
+        `Registro incompleto del usuario ${idUsuario} revertido correctamente`,
+      );
+
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Error inesperado al revertir el registro del usuario ${idUsuario}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+
+      return false;
+    }
+  }
+
   // ============================================================
   // 1. LISTAR USUARIOS
   // ============================================================
@@ -267,12 +329,9 @@ export class UsuariosService {
         { redirectTo },
       );
 
+    
     if (errorInvitacion) {
-      if (
-        /already|registered|exists|duplicate/i.test(
-          errorInvitacion.message,
-        )
-      ) {
+      if (this.esErrorCorreoDuplicado(errorInvitacion.code)) {
         throw new ConflictException(
           'El correo ya está registrado',
         );
@@ -286,6 +345,7 @@ export class UsuariosService {
         'No se pudo procesar la invitación',
       );
     }
+
 
     if (!invitacion.user) {
       throw new BadGatewayException(
@@ -315,8 +375,17 @@ export class UsuariosService {
         `No se pudo completar el perfil del usuario ${invitacion.user.id}: ${errorPerfil?.message ?? 'Sin datos devueltos'}`,
       );
 
+      const registroRevertido =
+        await this.revertirRegistroUsuario(invitacion.user.id);
+
+      if (!registroRevertido) {
+        throw new InternalServerErrorException(
+          'No se pudo completar ni revertir el registro del usuario. Requiere revisión administrativa.',
+        );
+      }
+
       throw new InternalServerErrorException(
-        'La invitación se generó, pero no se pudo completar el perfil. Requiere revisión administrativa.',
+        'No se pudo completar el registro del usuario. Los cambios fueron revertidos. Intente nuevamente.',
       );
     }
 
@@ -811,11 +880,7 @@ export class UsuariosService {
       });
 
     if (errorCambio) {
-      if (
-        /already|registered|exists|duplicate|unique|taken/i.test(
-          errorCambio.message,
-        ) || errorCambio.status === 422
-      ) {
+      if (this.esErrorCorreoDuplicado(errorCambio.code)) {
         throw new ConflictException(
           'El nuevo correo ya está registrado o no está disponible',
         );
