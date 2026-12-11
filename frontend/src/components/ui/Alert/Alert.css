@@ -1,0 +1,8 @@
+.ui-alert { display:flex; align-items:flex-start; gap:12px; padding:14px; border:1px solid; border-radius:var(--radius-default); font-size:var(--font-size-sm); overflow-wrap:anywhere; }
+.ui-alert > .material-symbols-outlined { flex-shrink:0; }
+.ui-alert strong { display:block; margin-bottom:4px; }
+.ui-alert p:last-child { margin-bottom:0; }
+.ui-alert--success { background:var(--color-success-container); color:var(--color-success-text); border-color:var(--color-success); }
+.ui-alert--error { background:var(--color-error-container); color:var(--color-error-text); border-color:var(--color-error); }
+.ui-alert--warning { background:var(--color-warning-container); color:var(--color-warning-text); border-color:var(--color-warning); }
+.ui-alert--info { background:var(--color-info-container); color:var(--color-info-text); border-color:var(--color-info); }

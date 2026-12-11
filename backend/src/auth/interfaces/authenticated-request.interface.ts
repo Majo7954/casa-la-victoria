@@ -6,6 +6,7 @@ export interface UsuarioAutenticado {
   apellidos: string;
   id_rol: number;
   id_sucursal: number;
+  permisos?: readonly string[];
 }
 
 export interface AuthenticatedRequest extends Request {

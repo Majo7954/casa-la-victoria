@@ -1,0 +1,12 @@
+.clv-recover-card { padding: 26px; }
+.clv-recover-card .auth-card-header { margin-bottom: 18px; }
+.clv-recover-card .auth-form { display: flex; flex-direction: column; gap: 18px; }
+.clv-recover-alert { padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; line-height: 1.5; }
+.clv-recover-error { background: #fde8e7; color: #7a1810; border: 1px solid #efb7b0; }
+.clv-recover-success { background: #dcf3e5; color: #154d2e; border: 1px solid #91b894; }
+.clv-recover-links { margin-top: 20px; text-align: center; }
+.clv-recover-links a, .clv-recover-state a { color: #315e48; font-size: 13px; font-weight: 600; }
+.clv-recover-state { padding: 30px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.clv-recover-state h2 { margin: 0; font-size: 21px; color: #25372d; }
+.clv-recover-state p { color: #64736a; margin: 0; }
+.clv-recover-state .clv-recover-primary-link { padding: 12px 18px; color: white; background: #315e48; text-decoration: none; border-radius: 8px; }

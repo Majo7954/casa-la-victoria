@@ -1,0 +1,449 @@
+
+/* ============================================================
+   CASA LA VICTORIA
+   REGISTRO DE USUARIO - STITCH
+   ============================================================ */
+
+.clv-reg-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+
+  color: #25372d;
+  font-family: "Inter", sans-serif;
+}
+
+.clv-reg-page,
+.clv-reg-page * {
+  box-sizing: border-box;
+}
+
+/* ============================================================
+   ENCABEZADO
+   ============================================================ */
+
+.clv-reg-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.clv-reg-heading h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.clv-reg-heading p {
+  margin: 6px 0 0;
+  color: #64736a;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.clv-reg-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 9px 14px;
+
+  border: 1px solid #c5d3c7;
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: #315e48;
+
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.clv-reg-back:hover {
+  background: #f4f8f4;
+}
+
+.clv-reg-back .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* ============================================================
+   DISTRIBUCIÓN
+   ============================================================ */
+
+.clv-reg-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 2fr)
+    minmax(255px, 1fr);
+
+  align-items: start;
+  gap: 24px;
+}
+
+.clv-reg-card {
+  min-width: 0;
+  overflow: hidden;
+
+  border: 1px solid #dce6dd;
+  border-radius: 12px;
+
+  background: #ffffff;
+
+  box-shadow: 0 2px 8px rgba(37, 55, 45, 0.04);
+}
+
+.clv-reg-no-access {
+  padding: 24px;
+}
+
+/* ============================================================
+   TARJETA PRINCIPAL
+   ============================================================ */
+
+.clv-reg-card-header {
+  padding: 22px 24px;
+  border-bottom: 1px solid #dce6dd;
+}
+
+.clv-reg-card-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.clv-reg-card-header p {
+  margin: 8px 0 0;
+  color: #64736a;
+  font-size: 12px;
+  line-height: 19px;
+}
+
+/* ============================================================
+   CAMPOS
+   ============================================================ */
+
+.clv-reg-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 24px;
+}
+
+.clv-reg-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.clv-reg-columns--divider {
+  padding-top: 20px;
+  border-top: 1px solid #dce6dd;
+}
+
+/* ============================================================
+   SELECTORES DE ROL Y SUCURSAL
+   ============================================================ */
+
+.clv-reg-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.clv-reg-select-field label {
+  color: #25372d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clv-reg-select-field select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+
+  border: 1px solid #c5d3c7;
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: #25372d;
+
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.clv-reg-select-field select:focus {
+  outline: 2px solid rgba(49, 94, 72, 0.18);
+  border-color: #315e48;
+}
+
+.clv-reg-select-field select:disabled {
+  background: #e6ece7;
+  color: #55645b;
+  cursor: not-allowed;
+}
+
+.clv-reg-select-field select[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.clv-reg-select-field small {
+  color: #64736a;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.clv-reg-field-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ============================================================
+   ACCIONES
+   ============================================================ */
+
+.clv-reg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  padding: 18px 24px;
+
+  border-top: 1px solid #dce6dd;
+  background: #f8fbf8;
+}
+
+.clv-reg-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 42px;
+  padding: 10px 16px;
+
+  border: 1px solid #c5d3c7;
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: #25372d;
+
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.clv-reg-link-btn:hover {
+  background: #eff5ee;
+}
+
+/* ============================================================
+   MENSAJES
+   ============================================================ */
+
+.clv-reg-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  padding: 14px;
+
+  border-radius: 8px;
+
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.clv-reg-message > .material-symbols-outlined {
+  flex-shrink: 0;
+  font-size: 21px;
+}
+
+.clv-reg-message strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clv-reg-message p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.clv-reg-message--error {
+  border: 1px solid #f3b5af;
+  background: #fde8e7;
+  color: #7a1810;
+}
+
+.clv-reg-message--success {
+  border: 1px solid #91b894;
+  background: #dcf3e5;
+  color: #154d2e;
+}
+
+/* ============================================================
+   RESULTADO DEL REGISTRO
+   ============================================================ */
+
+.clv-reg-success {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+
+.clv-reg-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  margin: 0;
+  padding: 18px;
+
+  border-radius: 8px;
+  background: #f8fbf8;
+}
+
+.clv-reg-summary dt {
+  color: #64736a;
+  font-size: 12px;
+}
+
+.clv-reg-summary dd {
+  margin: 4px 0 0;
+  color: #25372d;
+
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.clv-reg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ============================================================
+   TARJETAS INFORMATIVAS
+   ============================================================ */
+
+.clv-reg-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.clv-reg-side-card {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 22px;
+}
+
+.clv-reg-side-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  margin: 0;
+  padding-bottom: 14px;
+
+  border-bottom: 1px solid #dce6dd;
+
+  color: #25372d;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.clv-reg-side-card h3
+  .material-symbols-outlined {
+  color: #315e48;
+  font-size: 22px;
+}
+
+.clv-reg-side-card p {
+  margin: 0;
+  color: #64736a;
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.clv-reg-side-card p strong,
+.clv-reg-side-card div strong {
+  color: #25372d;
+}
+
+.clv-reg-side-card div strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clv-reg-side-card div p {
+  margin-top: 6px;
+}
+
+.clv-reg-side-card div + div {
+  padding-top: 12px;
+  border-top: 1px solid #dce6dd;
+}
+
+/* ============================================================
+   DISEÑO RESPONSIVO
+   ============================================================ */
+
+@media (max-width: 950px) {
+  .clv-reg-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .clv-reg-columns,
+  .clv-reg-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .clv-reg-fields,
+  .clv-reg-success {
+    padding: 18px;
+  }
+
+  .clv-reg-card-header {
+    padding: 18px;
+  }
+
+  .clv-reg-footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+
+  .clv-reg-footer > * {
+    width: 100%;
+  }
+
+  .clv-reg-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .clv-reg-actions > * {
+    width: 100%;
+  }
+}

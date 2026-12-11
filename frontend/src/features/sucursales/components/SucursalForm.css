@@ -1,0 +1,6 @@
+.clv-sf-fields { display:flex; flex-direction:column; gap:var(--space-5); }
+.clv-sf-badges { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.clv-sf-dates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-4); margin:0; padding:var(--space-4); background:var(--color-surface-low); border-radius:var(--radius-default); }
+.clv-sf-dates dt { color:var(--color-text-secondary); font-size:var(--font-size-xs); }
+.clv-sf-dates dd { margin:4px 0 0; font-weight:500; }
+@media(max-width:600px) { .clv-sf-dates { grid-template-columns:1fr; } }

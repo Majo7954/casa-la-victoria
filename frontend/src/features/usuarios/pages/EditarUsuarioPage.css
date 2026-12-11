@@ -1,0 +1,706 @@
+
+/* ============================================================
+   CASA LA VICTORIA
+   EDICIÓN DE USUARIO - STITCH
+   ============================================================ */
+
+.clv-edit-page {
+  --edit-primary: #315e48;
+  --edit-primary-hover: #264b39;
+  --edit-text: #25372d;
+  --edit-muted: #64736a;
+  --edit-outline: #c5d3c7;
+  --edit-outline-light: #dce6dd;
+  --edit-surface-low: #f8fbf8;
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+
+  font-family: "Inter", sans-serif;
+  color: var(--edit-text);
+}
+
+.clv-edit-page,
+.clv-edit-page * {
+  box-sizing: border-box;
+}
+
+/* ============================================================
+   NAVEGACIÓN
+   ============================================================ */
+
+.clv-edit-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.clv-edit-navigation nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  min-width: 0;
+  color: var(--edit-text);
+  font-size: 14px;
+}
+
+.clv-edit-navigation nav a {
+  color: var(--edit-primary);
+  text-decoration: none;
+}
+
+.clv-edit-navigation nav a:hover {
+  text-decoration: underline;
+}
+
+.clv-edit-navigation nav span:last-child {
+  overflow-wrap: anywhere;
+}
+
+.clv-edit-navigation .material-symbols-outlined {
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.clv-edit-back,
+.clv-edit-outline-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 42px;
+  padding: 10px 16px;
+
+  border: 1px solid var(--edit-outline);
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: var(--edit-text);
+
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.clv-edit-back:hover,
+.clv-edit-outline-link:hover {
+  background: #f4f8f4;
+  color: var(--edit-text);
+}
+
+/* ============================================================
+   DISTRIBUCIÓN
+   ============================================================ */
+
+.clv-edit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(255px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.clv-edit-main-column,
+.clv-edit-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.clv-edit-card {
+  min-width: 0;
+  overflow: hidden;
+
+  border: 1px solid var(--edit-outline-light);
+  border-radius: 12px;
+  background: #ffffff;
+
+  box-shadow: 0 2px 8px rgba(37, 55, 45, 0.04);
+}
+
+/* ============================================================
+   ENCABEZADOS
+   ============================================================ */
+
+.clv-edit-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--edit-outline-light);
+}
+
+.clv-edit-card-heading h2 {
+  margin: 0;
+
+  color: var(--edit-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.clv-edit-card-heading p {
+  margin: 6px 0 0;
+
+  color: var(--edit-muted);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+/* ============================================================
+   FORMULARIO
+   ============================================================ */
+
+.clv-edit-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+}
+
+.clv-edit-two-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.clv-edit-assignment {
+  padding-top: 20px;
+  border-top: 1px solid var(--edit-outline-light);
+}
+
+/* SELECTORES */
+
+.clv-edit-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.clv-edit-select-field label {
+  color: var(--edit-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clv-edit-select-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+
+  border: 1px solid var(--edit-outline);
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: var(--edit-text);
+
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.clv-edit-select-field select:focus {
+  border-color: var(--edit-primary);
+  outline: 2px solid rgba(49, 94, 72, 0.18);
+}
+
+.clv-edit-select-field select:disabled {
+  background: #e6ece7;
+  color: #55645b;
+  cursor: not-allowed;
+}
+
+.clv-edit-select-field select[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.clv-edit-select-field small {
+  color: var(--edit-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.clv-edit-field-error,
+.clv-edit-warning-text {
+  color: #b42318 !important;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ============================================================
+   PIE DEL FORMULARIO
+   ============================================================ */
+
+.clv-edit-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  padding: 16px 24px;
+
+  border-top: 1px solid var(--edit-outline-light);
+  background: var(--edit-surface-low);
+}
+
+/* ============================================================
+   ESTADO DE CUENTA
+   ============================================================ */
+
+.clv-edit-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  width: fit-content;
+  padding: 6px 10px;
+
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.clv-edit-status--activo {
+  background: #dcf3e5;
+  color: #154d2e;
+}
+
+.clv-edit-status--inactivo {
+  background: #fde8e7;
+  color: #7a1810;
+}
+
+.clv-edit-status--pendiente_activacion {
+  background: #fef0d1;
+  color: #6b4400;
+}
+
+/* ============================================================
+   CORREO ACTUAL
+   ============================================================ */
+
+.clv-edit-email-current {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  padding: 14px;
+
+  border: 1px solid var(--edit-outline-light);
+  border-radius: 8px;
+  background: var(--edit-surface-low);
+}
+
+.clv-edit-email-current > .material-symbols-outlined {
+  flex-shrink: 0;
+  color: var(--edit-muted);
+  font-size: 23px;
+}
+
+.clv-edit-email-current div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.clv-edit-email-current small {
+  color: var(--edit-muted);
+  font-size: 11px;
+}
+
+.clv-edit-email-current strong {
+  color: var(--edit-text);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.clv-edit-info-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  padding: 12px;
+
+  border: 1px solid #dce6dd;
+  border-radius: 8px;
+  background: #f4f8f4;
+}
+
+.clv-edit-info-notice
+  > .material-symbols-outlined {
+  flex-shrink: 0;
+  color: var(--edit-primary);
+  font-size: 20px;
+}
+
+.clv-edit-info-notice p {
+  margin: 0;
+  color: var(--edit-muted);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+/* ============================================================
+   PANELES LATERALES
+   ============================================================ */
+
+.clv-edit-side-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.clv-edit-side-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin: 0;
+  color: var(--edit-text);
+
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.clv-edit-side-card h3
+  .material-symbols-outlined {
+  color: var(--edit-primary);
+  font-size: 22px;
+}
+
+.clv-edit-side-card > p {
+  margin: 0;
+
+  color: var(--edit-muted);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.clv-edit-feature-note {
+  display: block;
+  color: var(--edit-muted);
+  font-size: 11px;
+  line-height: 17px;
+}
+
+.clv-edit-security-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  padding: 12px;
+
+  border: 1px solid #eed38f;
+  border-radius: 8px;
+  background: #fef0d1;
+}
+
+.clv-edit-security-notice
+  .material-symbols-outlined {
+  flex-shrink: 0;
+  color: #6b4400;
+  font-size: 20px;
+}
+
+.clv-edit-security-notice p {
+  margin: 0;
+  color: #6b4400;
+  font-size: 12px;
+  line-height: 19px;
+}
+
+/* ============================================================
+   MENSAJES
+   ============================================================ */
+
+.clv-edit-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  padding: 14px;
+
+  border-radius: 8px;
+
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.clv-edit-message
+  .material-symbols-outlined {
+  flex-shrink: 0;
+  font-size: 20px;
+}
+
+.clv-edit-message--success {
+  border: 1px solid #91b894;
+  background: #dcf3e5;
+  color: #154d2e;
+}
+
+.clv-edit-message--error {
+  border: 1px solid #efb7b0;
+  background: #fde8e7;
+  color: #7a1810;
+}
+
+.clv-edit-error-page {
+  padding: 24px;
+}
+
+.clv-edit-error-page h2 {
+  margin: 0 0 12px;
+}
+
+.clv-edit-error-page p {
+  margin-bottom: 16px;
+  color: var(--edit-muted);
+}
+
+.clv-edit-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 24px;
+
+  color: var(--edit-primary);
+  font-size: 14px;
+}
+
+/* ============================================================
+   CONFIRMACIÓN DE ASIGNACIÓN
+   ============================================================ */
+
+.clv-edit-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 24px;
+  background: rgba(37, 55, 45, 0.55);
+}
+
+.clv-edit-modal {
+  width: 100%;
+  max-width: 460px;
+  padding: 24px;
+
+  border: 1px solid var(--edit-outline-light);
+  border-radius: 16px;
+  background: #ffffff;
+
+  box-shadow: 0 20px 50px rgba(20, 40, 28, 0.18);
+}
+
+.clv-edit-modal h2 {
+  margin: 0 0 12px;
+
+  color: var(--edit-text);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.clv-edit-modal > p {
+  margin: 0 0 20px;
+
+  color: var(--edit-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.clv-edit-modal > p strong {
+  color: var(--edit-text);
+}
+
+.clv-edit-confirm-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding: 16px;
+
+  border: 1px solid var(--edit-outline-light);
+  border-radius: 8px;
+  background: var(--edit-surface-low);
+}
+
+.clv-edit-confirm-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.clv-edit-confirm-details span {
+  color: var(--edit-muted);
+  font-size: 12px;
+}
+
+.clv-edit-confirm-details strong {
+  color: var(--edit-text);
+  font-size: 13px;
+  text-align: right;
+}
+
+.clv-edit-modal footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  margin-top: 24px;
+}
+
+/* ============================================================
+   RESPONSIVO
+   ============================================================ */
+
+@media (max-width: 950px) {
+  .clv-edit-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .clv-edit-navigation {
+    align-items: flex-start;
+  }
+
+  .clv-edit-two-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .clv-edit-fields {
+    padding: 18px;
+  }
+
+  .clv-edit-card-heading {
+    padding: 18px;
+  }
+
+  .clv-edit-card-footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+
+  .clv-edit-card-footer > * {
+    width: 100%;
+  }
+
+  .clv-edit-modal {
+    padding: 20px;
+  }
+
+  .clv-edit-modal footer {
+    flex-direction: column;
+  }
+
+  .clv-edit-modal footer > * {
+    width: 100%;
+  }
+}
+
+/* ============================================================
+   CAMBIO DE CORREO Y ESTADO DE CUENTA
+   ============================================================ */
+
+.clv-edit-email-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.clv-edit-email-form label {
+  color: var(--edit-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clv-edit-email-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--edit-outline);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--edit-text);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.clv-edit-email-form input:focus-visible {
+  outline: 2px solid rgba(49, 94, 72, .35);
+  border-color: var(--edit-primary);
+}
+
+.clv-edit-email-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.clv-edit-state-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clv-edit-state-button:disabled { opacity: .6; cursor: not-allowed; }
+.clv-edit-state-button .material-symbols-outlined { font-size: 19px; }
+
+.clv-edit-state-button--deactivate {
+  color: #7a1810;
+  border: 1px solid #f1b6b2;
+  background: #fde8e7;
+}
+.clv-edit-state-button--deactivate:hover:not(:disabled) { background: #fbd1ce; }
+
+.clv-edit-state-button--activate {
+  color: #ffffff;
+  border: 1px solid var(--edit-primary);
+  background: var(--edit-primary);
+}
+.clv-edit-state-button--activate:hover:not(:disabled) { background: var(--edit-primary-hover); }
+
+.clv-edit-state-button:focus-visible {
+  outline: 3px solid #91b894;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .clv-edit-email-actions { flex-direction: column; }
+  .clv-edit-email-actions > * { width: 100%; }
+  .clv-edit-state-button { width: 100%; }
+}

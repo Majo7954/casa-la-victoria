@@ -1,0 +1,8 @@
+.clv-price-modal { display:flex; flex-direction:column; gap:var(--space-4); }
+.clv-price-description { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); }
+.clv-price-summary { background:var(--color-surface-container); border:1px solid var(--color-outline-variant); border-radius:var(--radius-lg); padding:var(--space-4); display:flex; flex-direction:column; gap:var(--space-1); }
+.clv-price-summary small,.clv-price-summary dt,.clv-price-current span { color:var(--color-text-secondary); font-size:var(--font-size-xs); }
+.clv-price-summary dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3); margin:var(--space-3) 0 0; }
+.clv-price-summary dd { margin:4px 0 0; font-size:var(--font-size-sm); overflow-wrap:anywhere; }
+.clv-price-current { display:flex; flex-direction:column; gap:var(--space-1); }
+.clv-price-current strong { color:var(--color-primary); font-size:var(--font-size-2xl); }
