@@ -14,6 +14,7 @@ describe('DTO de inventario', () => {
   it('acepta estados previstos', async () => { expect(await validate(plainToInstance(ConsultarRollosDto, { estado: 'AGOTADO' }))).toHaveLength(0); });
   it('rechaza estado desconocido', async () => { expect(await validate(plainToInstance(ConsultarRollosDto, { estado: 'INVALIDO' }))).not.toHaveLength(0); });
   it('valida tipo y fecha de movimiento', async () => { expect(await validate(plainToInstance(ConsultarMovimientosDto, { tipo_movimiento: 'DESCARTE', fecha_desde: '2026-12-15' }))).toHaveLength(0); });
+  it('acepta movimiento de venta', async () => { expect(await validate(plainToInstance(ConsultarMovimientosDto, { tipo_movimiento: 'VENTA' }))).toHaveLength(0); });
   it('rechaza tipo de movimiento desconocido', async () => { expect(await validate(plainToInstance(ConsultarMovimientosDto, { tipo_movimiento: 'INVALIDO' }))).not.toHaveLength(0); });
   it('rechaza fecha imposible', async () => { expect(await validate(plainToInstance(ConsultarMovimientosDto, { fecha_desde: '2026-02-30' }))).not.toHaveLength(0); });
   it('acepta ajuste físico a cero', async () => { expect(await validate(plainToInstance(RegistrarAjusteDto, { ...ajuste, metros_fisicos: 0 }))).toHaveLength(0); });

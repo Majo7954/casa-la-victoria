@@ -16,6 +16,8 @@ import { TelasModule } from './telas/telas.module';
 import { ProveedoresModule } from './proveedores/proveedores.module';
 import { RecepcionesModule } from './recepciones/recepciones.module';
 import { InventarioModule } from './inventario/inventario.module';
+import { CajasModule } from './cajas/cajas.module';
+import { VentasModule } from './ventas/ventas.module';
 
 @Module({
   imports: [
@@ -40,6 +42,8 @@ import { InventarioModule } from './inventario/inventario.module';
     ProveedoresModule,
     RecepcionesModule,
     InventarioModule,
+    CajasModule,
+    VentasModule,
   ],
   controllers: [AppController],
   providers: [

@@ -7,7 +7,7 @@ export class ConsultarMovimientosDto {
   id_rollo?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(2147483647)
   id_tela?: number;
-  @IsOptional() @IsIn(['RECEPCION','AJUSTE_POSITIVO','AJUSTE_NEGATIVO','DESCARTE'])
+  @IsOptional() @IsIn(['RECEPCION','AJUSTE_POSITIVO','AJUSTE_NEGATIVO','DESCARTE','VENTA'])
   tipo_movimiento?: string;
   @IsOptional() @IsDateString({ strict: true }) @Matches(/^\d{4}-\d{2}-\d{2}$/)
   fecha_desde?: string;
