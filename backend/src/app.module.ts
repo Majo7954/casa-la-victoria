@@ -13,6 +13,7 @@ import { PermissionsGuard } from './auth/guards/permissions.guard';
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { SucursalesModule } from './sucursales/sucursales.module';
 import { TelasModule } from './telas/telas.module';
+import { ProveedoresModule } from './proveedores/proveedores.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { TelasModule } from './telas/telas.module';
     UsuariosModule,
     SucursalesModule,
     TelasModule,
+    ProveedoresModule,
   ],
   controllers: [AppController],
   providers: [
