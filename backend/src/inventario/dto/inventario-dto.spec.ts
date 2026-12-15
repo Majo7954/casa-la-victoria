@@ -1,0 +1,27 @@
+import 'reflect-metadata';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { ConsultarExistenciasDto } from './consultar-existencias.dto';
+import { ConsultarRollosDto } from './consultar-rollos.dto';
+import { ConsultarMovimientosDto } from './consultar-movimientos.dto';
+import { RegistrarAjusteDto } from './registrar-ajuste.dto';
+import { RegistrarDescarteDto } from './registrar-descarte.dto';
+const ajuste = { id_rollo: 15, id_ultimo_movimiento: 32, metros_fisicos: 50.25, motivo: 'Control físico' };
+const descarte = { id_rollo: 15, id_ultimo_movimiento: 32, metros_descartados: 2.5, id_motivo_descarte: 1 };
+describe('DTO de inventario', () => {
+  it('convierte parámetros numéricos de consulta', async () => { const d = plainToInstance(ConsultarExistenciasDto, { id_sucursal: '2', pagina: '2', limite: '5' }); expect(await validate(d)).toHaveLength(0); expect(d.id_sucursal).toBe(2); expect(d.pagina).toBe(2); });
+  it('rechaza límites superiores a 100', async () => { expect(await validate(plainToInstance(ConsultarExistenciasDto, { limite: '101' }))).not.toHaveLength(0); });
+  it('acepta estados previstos', async () => { expect(await validate(plainToInstance(ConsultarRollosDto, { estado: 'AGOTADO' }))).toHaveLength(0); });
+  it('rechaza estado desconocido', async () => { expect(await validate(plainToInstance(ConsultarRollosDto, { estado: 'INVALIDO' }))).not.toHaveLength(0); });
+  it('valida tipo y fecha de movimiento', async () => { expect(await validate(plainToInstance(ConsultarMovimientosDto, { tipo_movimiento: 'DESCARTE', fecha_desde: '2026-12-15' }))).toHaveLength(0); });
+  it('rechaza tipo de movimiento desconocido', async () => { expect(await validate(plainToInstance(ConsultarMovimientosDto, { tipo_movimiento: 'INVALIDO' }))).not.toHaveLength(0); });
+  it('rechaza fecha imposible', async () => { expect(await validate(plainToInstance(ConsultarMovimientosDto, { fecha_desde: '2026-02-30' }))).not.toHaveLength(0); });
+  it('acepta ajuste físico a cero', async () => { expect(await validate(plainToInstance(RegistrarAjusteDto, { ...ajuste, metros_fisicos: 0 }))).toHaveLength(0); });
+  it.each([-1, 1.001, 10000000000, '12', null])('rechaza metraje físico %p', async v => { expect(await validate(plainToInstance(RegistrarAjusteDto, { ...ajuste, metros_fisicos: v }))).not.toHaveLength(0); });
+  it('rechaza motivo vacío', async () => { expect(await validate(plainToInstance(RegistrarAjusteDto, { ...ajuste, motivo: '   ' }))).not.toHaveLength(0); });
+  it('rechaza token ausente', async () => { expect(await validate(plainToInstance(RegistrarAjusteDto, { ...ajuste, id_ultimo_movimiento: undefined }))).not.toHaveLength(0); });
+  it('rechaza identidad enviada por el cliente', async () => { expect(await validate(plainToInstance(RegistrarAjusteDto, { ...ajuste, id_usuario: 'otro' }), { whitelist: true, forbidNonWhitelisted: true })).not.toHaveLength(0); });
+  it('acepta descarte válido', async () => { expect(await validate(plainToInstance(RegistrarDescarteDto, descarte))).toHaveLength(0); });
+  it.each([0, -1, 1.001, '2'])('rechaza cantidad descartada %p', async v => { expect(await validate(plainToInstance(RegistrarDescarteDto, { ...descarte, metros_descartados: v }))).not.toHaveLength(0); });
+  it('rechaza motivo de descarte ausente', async () => { expect(await validate(plainToInstance(RegistrarDescarteDto, { ...descarte, id_motivo_descarte: undefined }))).not.toHaveLength(0); });
+});
