@@ -36,6 +36,14 @@ import { TelasPage } from './features/telas/pages/TelasPage';
 import { RegistroTelaPage } from './features/telas/pages/RegistroTelaPage';
 import { EditarTelaPage } from './features/telas/pages/EditarTelaPage';
 
+import { ProveedoresPage } from './features/proveedores/pages/ProveedoresPage';
+import { RecepcionesPage, RegistroRecepcionPage, RecepcionDetallePage } from './features/recepciones/pages/RecepcionesPage';
+import { InventarioPage, RolloDetallePage, MovimientosPage } from './features/inventario/pages/InventarioPage';
+function RutaPersonalInventario({children}:{children:React.ReactNode}) {
+  const {usuario}=useAuth();
+  return usuario && usuario.rol.codigo !== 'VENDEDOR' ? <>{children}</> : <Navigate to="/app" replace/>;
+}
+
 // ============================================================
 // 1. RUTA INICIAL
 // ============================================================
@@ -191,6 +199,13 @@ export default function App() {
           <Route path="sucursales/:id/editar" element={<RutaSoloAdministrador><EditarSucursalPage /></RutaSoloAdministrador>} />
           <Route path="mi-sucursal" element={<MiSucursalPage />} />
 
+          <Route path="proveedores" element={<RutaPersonalInventario><ProveedoresPage/></RutaPersonalInventario>}/>
+          <Route path="recepciones" element={<RutaPersonalInventario><RecepcionesPage/></RutaPersonalInventario>}/>
+          <Route path="recepciones/nueva" element={<RutaPersonalInventario><RegistroRecepcionPage/></RutaPersonalInventario>}/>
+          <Route path="recepciones/:id" element={<RutaPersonalInventario><RecepcionDetallePage/></RutaPersonalInventario>}/>
+          <Route path="inventario" element={<InventarioPage/>}/>
+          <Route path="inventario/rollos/:id" element={<RolloDetallePage/>}/>
+          <Route path="inventario/movimientos" element={<RutaPersonalInventario><MovimientosPage/></RutaPersonalInventario>}/>
           {/* GESTIÓN Y CONSULTA DE TELAS */}
           <Route path="telas" element={<TelasPage />} />
           <Route path="telas/nuevo" element={<RutaSoloAdministrador><RegistroTelaPage /></RutaSoloAdministrador>} />

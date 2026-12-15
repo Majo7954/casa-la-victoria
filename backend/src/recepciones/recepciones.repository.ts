@@ -40,6 +40,14 @@ export class RecepcionesRepository {
     };
   }
 
+  async catalogoTelas(pagina: number, limite: number) {
+    const inicio = (pagina - 1) * limite;
+    return this.supabaseService.getClient().from('telas')
+      .select('id_tela,nombre,color,ancho', { count: 'exact' })
+      .eq('activo', true).order('nombre').order('id_tela')
+      .range(inicio, inicio + limite - 1);
+  }
+
   async registrar(dto: CrearRecepcionDto, usuario: string) {
     const { data, error } = await this.supabaseService.getClient().rpc('clv_registrar_recepcion', {
       p_id_usuario: usuario,

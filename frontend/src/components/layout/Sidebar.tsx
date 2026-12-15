@@ -49,10 +49,12 @@ const MENU_ADMINISTRADOR: SeccionMenu[] = [
       {
         etiqueta: 'Recepción de telas',
         icono: 'local_shipping',
+        ruta: '/app/recepciones',
       },
       {
         etiqueta: 'Existencias de telas',
         icono: 'inventory_2',
+        ruta: '/app/inventario',
       },
     ],
   },
@@ -67,6 +69,7 @@ const MENU_ADMINISTRADOR: SeccionMenu[] = [
       {
         etiqueta: 'Proveedores',
         icono: 'storefront',
+        ruta: '/app/proveedores',
       },
       {
         etiqueta: 'Sucursales',
@@ -103,6 +106,7 @@ const MENU_ENCARGADO: SeccionMenu[] = [
       {
         etiqueta: 'Recepciones',
         icono: 'local_shipping',
+        ruta: '/app/recepciones',
       },
       {
         etiqueta: 'Ventas',
@@ -111,6 +115,7 @@ const MENU_ENCARGADO: SeccionMenu[] = [
       {
         etiqueta: 'Inventario',
         icono: 'inventory_2',
+        ruta: '/app/inventario',
       },
       {
         etiqueta: 'Informes de inventario',
@@ -134,6 +139,7 @@ const MENU_ENCARGADO: SeccionMenu[] = [
       {
         etiqueta: 'Proveedores',
         icono: 'storefront',
+        ruta: '/app/proveedores',
       },
     ],
   },
@@ -156,10 +162,6 @@ const MENU_VENDEDOR: SeccionMenu[] = [
         etiqueta: 'Nueva venta',
         icono: 'point_of_sale',
       },
-      {
-        etiqueta: 'Mis ventas',
-        icono: 'receipt_long',
-      },
     ],
   },
   {
@@ -178,6 +180,7 @@ const MENU_VENDEDOR: SeccionMenu[] = [
       {
         etiqueta: 'Existencias',
         icono: 'inventory_2',
+        ruta: '/app/inventario',
       },
     ],
   },

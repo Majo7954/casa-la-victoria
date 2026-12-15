@@ -3,6 +3,7 @@ import { Permisos } from '../auth/decorators/permisos.decorator';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 import { CrearRecepcionDto } from './dto/crear-recepcion.dto';
 import { ConsultarRecepcionesDto } from './dto/consultar-recepciones.dto';
+import { ConsultarCatalogoTelasDto } from './dto/consultar-catalogo-telas.dto';
 import { RecepcionesService } from './recepciones.service';
 
 @Controller('recepciones')
@@ -11,6 +12,9 @@ export class RecepcionesController {
 
   @Permisos('RECEPCIONES_CONSULTAR') @Get()
   listar(@Query() filtros: ConsultarRecepcionesDto, @Req() req: AuthenticatedRequest) { return this.service.listar(filtros, req.usuario); }
+
+  @Permisos('RECEPCIONES_REGISTRAR', 'PRECIOS_COMPRA_REGISTRAR') @Get('catalogo-telas')
+  catalogoTelas(@Query() filtros: ConsultarCatalogoTelasDto, @Req() req: AuthenticatedRequest) { return this.service.catalogoTelas(filtros, req.usuario); }
 
   @Permisos('ROLLOS_GENERAR_ETIQUETA') @Get('rollos/:id/etiqueta')
   etiqueta(@Param('id', ParseIntPipe) id: number, @Req() req: AuthenticatedRequest) { return this.service.obtenerEtiqueta(id, req.usuario); }

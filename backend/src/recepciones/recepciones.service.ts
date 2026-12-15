@@ -5,6 +5,7 @@ import { RecepcionesRepository } from './recepciones.repository';
 import { EtiquetasService } from './etiquetas.service';
 import type { CrearRecepcionDto } from './dto/crear-recepcion.dto';
 import type { ConsultarRecepcionesDto } from './dto/consultar-recepciones.dto';
+import type { ConsultarCatalogoTelasDto } from './dto/consultar-catalogo-telas.dto';
 import type { Recepcion, DetalleRecepcion, RolloRecepcion } from './interfaces/recepcion.interface';
 
 @Injectable()
@@ -84,6 +85,16 @@ export class RecepcionesService {
       metros_iniciales: rollos[i].metros_iniciales, metros_disponibles: rollos[i].metros_disponibles,
       ...(costos ? { precio_compra_total: d.precio_compra_total, precio_compra_metro: Number((d.precio_compra_total! / rollos[i].metros_iniciales).toFixed(2)) } : {}),
     })) } : {}) };
+  }
+
+  async catalogoTelas(filtros: ConsultarCatalogoTelasDto, usuario: UsuarioAutenticado) {
+    validarPermisoConsulta(usuario, 'RECEPCIONES_REGISTRAR');
+    validarPermisoConsulta(usuario, 'PRECIOS_COMPRA_REGISTRAR');
+    const pagina = filtros.pagina ?? 1, limite = filtros.limite ?? 10;
+    const { data, error, count } = await this.repository.catalogoTelas(pagina, limite);
+    if (error) this.manejarError(error, 'consultar el catálogo de telas para recepción');
+    const total = count ?? 0;
+    return { telas: data ?? [], paginacion: { pagina, limite, total, totalPaginas: Math.ceil(total / limite) } };
   }
 
   async listar(filtros: ConsultarRecepcionesDto, usuario: UsuarioAutenticado) {
