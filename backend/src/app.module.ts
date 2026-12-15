@@ -14,6 +14,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
 import { SucursalesModule } from './sucursales/sucursales.module';
 import { TelasModule } from './telas/telas.module';
 import { ProveedoresModule } from './proveedores/proveedores.module';
+import { RecepcionesModule } from './recepciones/recepciones.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { ProveedoresModule } from './proveedores/proveedores.module';
     SucursalesModule,
     TelasModule,
     ProveedoresModule,
+    RecepcionesModule,
   ],
   controllers: [AppController],
   providers: [
