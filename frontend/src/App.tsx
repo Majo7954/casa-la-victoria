@@ -39,6 +39,8 @@ import { EditarTelaPage } from './features/telas/pages/EditarTelaPage';
 import { ProveedoresPage } from './features/proveedores/pages/ProveedoresPage';
 import { RecepcionesPage, RegistroRecepcionPage, RecepcionDetallePage } from './features/recepciones/pages/RecepcionesPage';
 import { InventarioPage, RolloDetallePage, MovimientosPage } from './features/inventario/pages/InventarioPage';
+import { CajasPage, HistorialCajasPage, CajaDetallePage } from './features/cajas/pages/CajasPage';
+import { VentasPage, RegistroVentaPage, VentaDetallePage } from './features/ventas/pages/VentasPage';
 function RutaPersonalInventario({children}:{children:React.ReactNode}) {
   const {usuario}=useAuth();
   return usuario && usuario.rol.codigo !== 'VENDEDOR' ? <>{children}</> : <Navigate to="/app" replace/>;
@@ -206,6 +208,13 @@ export default function App() {
           <Route path="inventario" element={<InventarioPage/>}/>
           <Route path="inventario/rollos/:id" element={<RolloDetallePage/>}/>
           <Route path="inventario/movimientos" element={<RutaPersonalInventario><MovimientosPage/></RutaPersonalInventario>}/>
+          {/* GESTIÓN DE CAJA Y VENTAS */}
+          <Route path="cajas" element={<CajasPage/>}/>
+          <Route path="cajas/historial" element={<RutaPersonalInventario><HistorialCajasPage/></RutaPersonalInventario>}/>
+          <Route path="cajas/:id" element={<RutaPersonalInventario><CajaDetallePage/></RutaPersonalInventario>}/>
+          <Route path="ventas/nueva" element={<RegistroVentaPage/>}/>
+          <Route path="ventas" element={<RutaPersonalInventario><VentasPage/></RutaPersonalInventario>}/>
+          <Route path="ventas/:id" element={<RutaPersonalInventario><VentaDetallePage/></RutaPersonalInventario>}/>
           {/* GESTIÓN Y CONSULTA DE TELAS */}
           <Route path="telas" element={<TelasPage />} />
           <Route path="telas/nuevo" element={<RutaSoloAdministrador><RegistroTelaPage /></RutaSoloAdministrador>} />

@@ -1,5 +1,5 @@
 
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 
 import type {
   RolUsuario,
@@ -45,6 +45,11 @@ const MENU_ADMINISTRADOR: SeccionMenu[] = [
       {
         etiqueta: 'Registro de venta',
         icono: 'point_of_sale',
+        ruta: '/app/ventas/nueva',
+      },
+      { etiqueta: 'Gestión de caja', icono: 'account_balance_wallet', ruta: '/app/cajas' },
+      {
+        etiqueta: 'Historial de ventas', icono: 'receipt_long', ruta: '/app/ventas',
       },
       {
         etiqueta: 'Recepción de telas',
@@ -109,17 +114,18 @@ const MENU_ENCARGADO: SeccionMenu[] = [
         ruta: '/app/recepciones',
       },
       {
-        etiqueta: 'Ventas',
+        etiqueta: 'Registro de venta',
         icono: 'point_of_sale',
+        ruta: '/app/ventas/nueva',
+      },
+      { etiqueta: 'Gestión de caja', icono: 'account_balance_wallet', ruta: '/app/cajas' },
+      {
+        etiqueta: 'Historial de ventas', icono: 'receipt_long', ruta: '/app/ventas',
       },
       {
         etiqueta: 'Inventario',
         icono: 'inventory_2',
         ruta: '/app/inventario',
-      },
-      {
-        etiqueta: 'Informes de inventario',
-        icono: 'assessment',
       },
     ],
   },
@@ -161,6 +167,10 @@ const MENU_VENDEDOR: SeccionMenu[] = [
       {
         etiqueta: 'Nueva venta',
         icono: 'point_of_sale',
+        ruta: '/app/ventas/nueva',
+      },
+      {
+        etiqueta: 'Estado de caja', icono: 'account_balance_wallet', ruta: '/app/cajas',
       },
     ],
   },
@@ -222,6 +232,7 @@ function Icono({
 export function Sidebar({
   rol,
 }: SidebarProps) {
+  const { pathname } = useLocation();
   let secciones = MENU_VENDEDOR;
 
   if (rol === 'ADMINISTRADOR') {
@@ -265,11 +276,11 @@ export function Sidebar({
                     <NavLink
                       key={opcion.etiqueta}
                       to={opcion.ruta}
-                      end={opcion.ruta === "/app"}
+                      end={opcion.ruta === "/app" || opcion.ruta === "/app/ventas"}
                       className={({ isActive }) =>
                         [
                           'clv-sidebar-link',
-                          isActive
+                          (isActive || (opcion.ruta === "/app/ventas" && /^\/app\/ventas\/\d+\/?$/.test(pathname)))
                             ? 'clv-sidebar-link--active'
                             : '',
                         ].join(' ')

@@ -1,98 +1,35 @@
-
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../../../context/useAuth';
-
-// ============================================================
-// 1. CONFIGURACIÓN DEL CONTENIDO SEGÚN ROL
-// ============================================================
-
-const CONTENIDO_POR_ROL = {
-  ADMINISTRADOR: {
-    titulo: 'Resumen general',
-    descripcion:
-      'Espacio de administración y supervisión ' +
-      'de Casa La Victoria.',
-    tituloPanel: 'Indicadores generales',
-    descripcionPanel:
-      'Los indicadores de inventario, ventas y ' +
-      'sucursales se mostrarán cuando estos ' +
-      'módulos estén implementados y conectados ' +
-      'con sus datos reales.',
-  },
-
-  ENCARGADO: {
-    titulo: 'Resumen de sucursal',
-    descripcion:
-      'Espacio de seguimiento de las operaciones ' +
-      'de la sucursal asignada.',
-    tituloPanel: 'Indicadores de sucursal',
-    descripcionPanel:
-      'Los indicadores de existencias, recepciones ' +
-      'y ventas de esta sucursal se mostrarán ' +
-      'cuando sus módulos estén disponibles.',
-  },
-
-  VENDEDOR: {
-    titulo: 'Mi espacio de trabajo',
-    descripcion:
-      'Espacio de consulta y registro comercial ' +
-      'de Casa La Victoria.',
-    tituloPanel: 'Información comercial',
-    descripcionPanel:
-      'La información de sus ventas y las consultas ' +
-      'de existencias se mostrarán cuando ' +
-      'estos módulos estén implementados.',
-  },
-};
-
-// ============================================================
-// 2. DASHBOARD
-// ============================================================
-
-export function DashboardPage() {
-  const { usuario } = useAuth();
-
-  if (!usuario) {
-    return null;
-  }
-
-  const contenido =
-    CONTENIDO_POR_ROL[usuario.rol.codigo];
-
-  return (
-    <div className="clv-dashboard">
-      {/* Encabezado */}
-      <div className="clv-dashboard-intro">
-        <h2>
-          Bienvenido, {usuario.nombres}
-        </h2>
-
-        <p>{contenido.descripcion}</p>
-      </div>
-
-      {/* Información sobre indicadores pendientes */}
-      <section
-        className="clv-dashboard-panel"
-        aria-labelledby="dashboard-panel-titulo"
-      >
-        <div className="clv-dashboard-panel-header">
-          <div className="clv-dashboard-panel-icon">
-            <span
-              className="material-symbols-outlined"
-              aria-hidden="true"
-            >
-              monitoring
-            </span>
-          </div>
-
-          <h3 id="dashboard-panel-titulo">
-            {contenido.tituloPanel}
-          </h3>
-        </div>
-
-        <p>
-          {contenido.descripcionPanel}
-        </p>
-      </section>
-    </div>
-  );
+import { Button } from '../../../components/ui/Button/Button';
+import { Card } from '../../../components/ui/Card/Card';
+import { Icon } from '../../../components/ui/Icon/Icon';
+import { InputField } from '../../../components/ui/InputField/InputField';
+import { Heading, Status, query, useApi, useCatalog, today, meters, money } from '../../mercaderia/shared';
+import type { List, Branch, Roll, Movement } from '../../mercaderia/shared';
+import { Estado, Indicador, fechaHora } from '../../comercial/shared';
+import type { EstadoCaja, Venta } from '../../comercial/shared';
+type Count = {paginacion:{total:number}};
+type Receipt = {id_recepcion:number;codigo_recepcion:string;fecha_recepcion:string;sucursal:Branch;proveedor:{razon_social:string}};
+function CajaInicio({id,nombre,rev}:{id:number;nombre:string;rev:number}) {const c=useApi<{caja:EstadoCaja}>(query('/cajas/estado',{id_sucursal:id}),rev);return <div className="co-row"><div><strong>{nombre}</strong>{c.data?.caja.codigo_caja&&<p className="co-muted">{c.data.caja.codigo_caja}</p>}</div><div>{c.data?.caja?<Estado estado={c.data.caja.estado}/>:<Status {...c}/>}</div></div>;}
+function Accesos({admin,staff}:{admin:boolean;staff:boolean}){
+  const items = [
+    {to:'/app/ventas/nueva',icon:'point_of_sale',title:'Registrar venta',description:'Comercialización de telas y rollos'},
+    {to:'/app/inventario',icon:'inventory_2',title:'Consultar existencias',description:'Disponibilidad de telas y rollos'},
+    {to:'/app/telas',icon:'texture',title:'Catálogo de telas',description:'Características y precios de venta'},
+    ...(staff ? [
+      {to:'/app/cajas',icon:'account_balance_wallet',title:'Gestionar caja',description:'Apertura, resumen y cierre'},
+      {to:'/app/recepciones/nueva',icon:'local_shipping',title:'Nueva recepción',description:'Ingreso de mercadería'},
+      {to:'/app/ventas',icon:'receipt_long',title:'Historial de ventas',description:'Operaciones comerciales registradas'},
+    ] : []),
+    ...(admin ? [
+      {to:'/app/usuarios',icon:'group',title:'Usuarios',description:'Cuentas y permisos'},
+      {to:'/app/sucursales',icon:'apartment',title:'Sucursales',description:'Administración de sucursales'},
+    ] : []),
+  ];
+  return <section aria-label="Accesos rápidos" className="co-dashboard-access"><h2>Accesos rápidos</h2><div className="co-access-grid">{items.map(item=><Link key={item.to} to={item.to} className="co-access-tile"><span className="co-access-icon"><Icon nombre={item.icon}/></span><span><strong>{item.title}</strong><small>{item.description}</small></span><Icon nombre="arrow_forward"/></Link>)}</div></section>;
 }
+function Admin({rev}:{rev:number}){const branches=useCatalog<'sucursales',Branch>('/sucursales','sucursales',{estado:'ACTIVA'});const users=useApi<Count>('/usuarios?estado=ACTIVO&pagina=1&limite=1',rev);const fabrics=useApi<Count>('/telas?estado=ACTIVA&pagina=1&limite=1',rev);const providers=useApi<Count>('/proveedores?estado=ACTIVO&pagina=1&limite=1',rev);const receipts=useApi<List<'recepciones',Receipt>>('/recepciones?pagina=1&limite=5',rev);return <><Status error={branches.error||users.error||fabrics.error||providers.error||receipts.error} loading={branches.loading||users.loading||fabrics.loading||providers.loading||receipts.loading}/><div className="mc-grid"><Indicador label="Sucursales activas" value={branches.loading||branches.error?'—':branches.data.length}/><Indicador label="Usuarios activos" value={users.data?.paginacion.total??'—'}/><Indicador label="Telas activas" value={fabrics.data?.paginacion.total??'—'}/><Indicador label="Proveedores activos" value={providers.data?.paginacion.total??'—'}/></div><Card titulo="Estado de caja por sucursal">{branches.data.map(b=><CajaInicio key={b.id_sucursal} id={b.id_sucursal} nombre={b.nombre} rev={rev}/>)}</Card><Card titulo="Últimas recepciones">{receipts.data?.recepciones.length===0&&<p>No hay recepciones registradas.</p>}{receipts.data?.recepciones.map(r=><div className="co-row" key={r.id_recepcion}><Link to={`/app/recepciones/${r.id_recepcion}`}>{r.codigo_recepcion}</Link><span>{r.sucursal.nombre} · {r.proveedor.razon_social}</span><span>{r.fecha_recepcion}</span></div>)}</Card></>;}
+function Encargado({rev,id,nombre}:{rev:number;id:number;nombre:string}){const date=today();const rolls=useCatalog<'rollos',Roll>('/inventario/rollos','rollos',{estado:'DISPONIBLE',id_sucursal:id});const receipts=useApi<Count>(query('/recepciones',{fecha_desde:date,fecha_hasta:date,pagina:1,limite:1}),rev);const sales=useApi<List<'ventas',Venta>>(query('/ventas',{fecha_desde:date,fecha_hasta:date,pagina:1,limite:1}),rev);const moves=useApi<List<'movimientos',Movement>>('/inventario/movimientos?pagina=1&limite=5',rev);return <><Card titulo="Estado de caja"><CajaInicio id={id} nombre={nombre} rev={rev}/><Link to="/app/cajas">Abrir gestión de caja</Link></Card><Status error={rolls.error||receipts.error||sales.error||moves.error} loading={rolls.loading||receipts.loading||sales.loading||moves.loading}/><div className="mc-grid"><Indicador label="Rollos disponibles" value={rolls.loading||rolls.error?'—':rolls.data.length}/><Indicador label="Metros disponibles" value={rolls.loading||rolls.error?'—':meters(rolls.data.reduce((s,r)=>s+Math.round(Number(r.metros_disponibles)*100),0)/100)}/><Indicador label="Recepciones de hoy" value={receipts.data?.paginacion.total??'—'}/><Indicador label="Ventas de hoy" value={sales.data?.paginacion.total??'—'}/></div><Card titulo="Últimos movimientos">{moves.data?.movimientos.length===0&&<p>No hay movimientos registrados.</p>}{moves.data?.movimientos.map(m=><div className="co-row" key={m.id_movimiento}><Link to={`/app/inventario/rollos/${m.id_rollo}`}>{m.rollo.codigo_rollo}</Link><span>{m.tipo_movimiento.replaceAll('_',' ')} · {meters(m.variacion_metros)}</span><span>{fechaHora(m.fecha_registro)}</span></div>)}</Card></>;}
+function Vendedor({rev,id,nombre}:{rev:number;id:number;nombre:string}){const [search,S]=useState('');const rolls=useApi<List<'rollos',Roll>>(search.trim()?query('/inventario/rollos',{id_sucursal:id,estado:'DISPONIBLE',busqueda:search,pagina:1,limite:5}):null,rev);return <><Card titulo="Estado de caja"><CajaInicio id={id} nombre={nombre} rev={rev}/><p className="co-muted">Para registrar una venta, la sucursal debe tener una caja abierta.</p></Card><Card titulo="Consulta rápida de existencias"><InputField name="inicio-buscar-tela" label="Buscar tela, color o rollo" value={search} onChange={e=>S(e.target.value)}/><Status {...rolls}/>{rolls.data?.rollos.filter(r=>r.id_sucursal===id).map(r=><div className="co-row" key={r.id_rollo}><Link to={`/app/inventario/rollos/${r.id_rollo}`}>{r.tela.nombre} · {r.tela.color} · {r.codigo_rollo}</Link><span>{meters(r.metros_disponibles)} · {money(r.tela.precio_venta??0)}/m</span></div>)}{rolls.data?.rollos.length===0&&<p>No hay rollos disponibles para esa búsqueda.</p>}</Card></>;}
+export function DashboardPage(){const {usuario}=useAuth();const [rev,R]=useState(0);if(!usuario)return null;const admin=usuario.rol.codigo==='ADMINISTRADOR',staff=usuario.rol.codigo!=='VENDEDOR';return <div className="mc-page co-dashboard-page"><Heading title={`Bienvenido, ${usuario.nombres}`} description={admin?'Resumen operativo de Casa La Victoria.':`Resumen de ${usuario.sucursal.nombre}.`} actions={<Button variant="outline" onClick={()=>R(v=>v+1)}>Actualizar</Button>}/>{!staff&&<Accesos admin={admin} staff={staff}/>} {admin?<Admin key={rev} rev={rev}/>:staff?<Encargado key={`${usuario.sucursal.id_sucursal}-${rev}`} rev={rev} id={usuario.sucursal.id_sucursal} nombre={usuario.sucursal.nombre}/>:<Vendedor rev={rev} id={usuario.sucursal.id_sucursal} nombre={usuario.sucursal.nombre}/>} {staff&&<Accesos admin={admin} staff={staff}/>}</div>;}

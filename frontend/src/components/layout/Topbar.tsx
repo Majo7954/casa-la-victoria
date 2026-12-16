@@ -57,10 +57,10 @@ export function Topbar({
       <div className="clv-topbar-actions">
         {/* Sucursal asignada */}
         <div className="clv-topbar-branch">
-          <Icono nombre="apartment" />
+          <Icono nombre={usuario.rol.codigo === 'ADMINISTRADOR' ? 'apartment' : 'storefront'} />
 
           <span>
-            {usuario.sucursal.nombre}
+            {usuario.rol.codigo === 'ADMINISTRADOR' ? 'Vista global · Todas las sucursales' : `Sucursal asignada: ${usuario.sucursal.nombre}`}
           </span>
         </div>
 
